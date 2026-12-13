@@ -80,7 +80,7 @@ export function StandingsTable({ rows }: { rows: StandingsRow[] }) {
             <TD className={`${numeric} whitespace-nowrap`}>
               {row.goalsFor}–{row.goalsAgainst}
             </TD>
-            <TD className={`${numeric} font-display text-lg font-bold`}>{row.points}</TD>
+            <TD className={`${numeric} font-semibold text-accent`}>{row.points}</TD>
             <TD className="hidden md:table-cell">
               <Form marks={row.form} />
             </TD>

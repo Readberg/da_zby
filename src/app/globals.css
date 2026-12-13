@@ -7,28 +7,29 @@
  */
 :root {
   color-scheme: dark;
-  /* Dark only (D-106): page, cards, borders, text and the one yellow accent of the brief. */
-  --color-bg: #090909;
-  --color-ink: #f5f5f5;
-  --color-accent: #ffd400;
-  --color-accent-hover: #ffe033;
-  --color-muted: #999999;
-  --color-faint: #666666;
-  --color-line: #292929;
-  --color-surface: #161616;
-  --color-surface-hover: #1d1d1d;
-  --color-surface-alt: #111111;
-  --color-success: #3ecf70;
-  --color-success-ink: #3ecf70;
-  --color-danger: #ff6b6b;
+  /* Unified dark design system: disciplined surfaces, restrained brand yellow, semantic states only. */
+  --color-bg: #111111;
+  --color-ink: #ebebeb;
+  --color-accent: #f5cc24;
+  --color-accent-hover: #ffd83b;
+  --color-muted: #a1a1aa;
+  --color-faint: #777777;
+  --color-line: #303030;
+  --color-surface: #191919;
+  --color-surface-hover: #252525;
+  --color-surface-alt: #151515;
+  --color-success: #22c55e;
+  --color-success-ink: #4ade80;
+  --color-danger: #f87171;
   /* Darker than Telegram's own blue so white text on it passes 4.5:1. */
   --color-telegram: #1a7aad;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
 
-  --container-max: 1440px;
+  --container-max: 1280px;
+  --container-wide: 1440px;
 }
 
 @theme inline {
@@ -53,28 +54,31 @@
   --color-danger: var(--color-danger);
   --color-telegram: var(--color-telegram);
 
-  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
   --font-display: var(--font-heading), "Arial Narrow", sans-serif;
 
-  /* Type scale 14 / 16 / 20 / 28 / 40 / 64. */
+  /* Restrained editorial/product type scale: 12 / 14 / 16 / 18 / 22 / 30. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.4;
-  --text-base: 1rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 0.9375rem;
   --text-base--line-height: 1.5;
-  --text-lg: 1.25rem;
+  --text-lg: 1.0625rem;
   --text-lg--line-height: 1.4;
-  --text-h3: 1.75rem;
-  --text-h3--line-height: 1.15;
-  --text-h2: 2.5rem;
-  --text-h2--line-height: 1.1;
-  --text-h1: 4rem;
-  --text-h1--line-height: 1.05;
+  --text-h3: 1.0625rem;
+  --text-h3--line-height: 1.35;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.25;
+  --text-h1: 1.875rem;
+  --text-h1--line-height: 1.2;
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
 
   --container-site: var(--container-max);
+  --container-wide: var(--container-wide);
 }
 
 /* A score field is typed, not clicked: no spinner arrows (Firefox: textfield, WebKit: hidden). */
@@ -97,7 +101,12 @@ html.tma header {
   );
 }
 html.tma footer {
-  padding-bottom: var(--tg-safe-area-inset-bottom, 0px);
+  padding-bottom: calc(4rem + var(--tg-safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  html.tma footer {
+    padding-bottom: var(--tg-safe-area-inset-bottom, 0px);
+  }
 }
 html.tma body {
   padding-left: var(--tg-safe-area-inset-left, 0px);
@@ -119,15 +128,19 @@ html.tma body {
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
+    font-family: var(--font-sans);
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+
+  h1 {
+    letter-spacing: -0.02em;
     font-weight: 700;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 3px;
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 

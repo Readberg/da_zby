@@ -24,7 +24,7 @@ export function StandingsPicker({
   const { tournament, season } = data;
   if (!tournament) return null;
   return (
-    <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 sm:p-5">
+    <div className="grid gap-2.5 sm:grid-cols-2 sm:max-w-xl">
       <SelectField
         id="standings-tournament"
         label={m.rating.tournament}

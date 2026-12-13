@@ -6,14 +6,10 @@ import { ClubLogo } from "@/components/ui/club-logo";
 import { Container } from "@/components/ui/container";
 import {
   ArrowRightIcon,
-  BarsIcon,
-  CrownIcon,
   InstagramIcon,
-  PencilIcon,
   TelegramIcon,
   ThreadsIcon,
   TiktokIcon,
-  TrophyIcon,
   YoutubeIcon,
 } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,33 +51,35 @@ function Hero() {
   return (
     <section
       aria-labelledby="landing-title"
-      className="flex flex-col items-center gap-6 pt-6 text-center sm:pt-12"
+      className="flex flex-col items-start gap-4 border-b border-line pb-8 pt-4 sm:pb-10 sm:pt-6"
     >
       <h1
         id="landing-title"
-        className="max-w-4xl font-display text-[clamp(2.5rem,8vw,5rem)] uppercase leading-[0.95] tracking-tight"
+        className="max-w-2xl text-[1.75rem] font-bold leading-tight tracking-tight text-ink sm:text-[2.25rem]"
       >
         <Headline text={m.home.headline} accent={m.home.headlineAccent} />
       </h1>
-      <p className="max-w-md text-lg text-muted">{t.lead}</p>
-      <Link
-        href={LOGIN_HREF}
-        data-umami-event="cta-click"
-        data-umami-event-where="hero"
-        className={buttonClasses(
-          "primary",
-          "min-h-14 gap-2 whitespace-nowrap px-5 text-base sm:gap-3 sm:px-8 sm:text-lg",
-        )}
-      >
-        <TelegramIcon className="h-6 w-6" />
-        {t.cta}
-        <ArrowRightIcon className="h-5 w-5" />
-      </Link>
+      <p className="max-w-xl text-sm text-muted sm:text-base">{t.lead}</p>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Link
+          href={LOGIN_HREF}
+          data-umami-event="cta-click"
+          data-umami-event-where="hero"
+          className={buttonClasses("primary", "gap-2 px-5")}
+        >
+          <TelegramIcon className="h-4 w-4" />
+          {t.cta}
+          <ArrowRightIcon className="h-4 w-4" />
+        </Link>
+        <Link href="/predictions" className={buttonClasses("secondary", "px-4")}>
+          {m.nav.predictions}
+        </Link>
+      </div>
     </section>
   );
 }
 
-/** The next tour matches (real data) as cards; one button below leads to sign-in and the tour. */
+/** The next tour matches (real data) as a compact sports fixture list. */
 export async function UpcomingMatches() {
   const locale = getLocale();
   const m = getMessages();
@@ -91,67 +89,65 @@ export async function UpcomingMatches() {
   const { tour, matches, tournament } = composePredictionsPage(pub, {}, undefined, new Date());
 
   return (
-    <section aria-labelledby="upcoming-title" className="flex flex-col gap-6">
-      <div className="flex flex-col items-start gap-3">
-        <h2 id="upcoming-title" className="text-h3 sm:text-h2">
+    <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="upcoming-title" className="text-h2 font-semibold text-ink">
           {t.upcomingTitle}
         </h2>
         {tournament && tour && matches.length > 0 && (
-          <p className="rounded-sm bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-accent">
+          <p className="text-xs font-medium text-accent">
             {tournament.name} · {m.home.nextTour.replace("{n}", String(tour.number))}
           </p>
         )}
       </div>
       {!tournament || !tour || matches.length === 0 ? (
-        <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="font-semibold">{m.home.soonTitle}</p>
-          <p className="mt-1 text-muted">{m.home.soonText}</p>
+        <div className="rounded-md border border-line bg-surface p-5">
+          <p className="text-sm font-semibold text-ink">{m.home.soonTitle}</p>
+          <p className="mt-1 text-sm text-muted">{m.home.soonText}</p>
         </div>
       ) : (
-        <>
-          <ul className="flex flex-col gap-3 sm:gap-4">
+        <div className="flex flex-col rounded-md border border-line bg-surface">
+          <ul className="divide-y divide-line/70">
             {matches.slice(0, 4).map((match) => (
               <li
                 key={match.id}
-                className="rounded-lg border border-line bg-surface px-3 py-5 transition-colors duration-200 hover:border-accent/50 hover:bg-surface-hover sm:px-8 sm:py-6"
+                className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-hover/50 sm:px-5"
               >
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6">
-                  <span className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row-reverse sm:justify-start sm:gap-4 sm:text-right">
-                    <ClubLogo src={match.home.logoUrl} name={match.home.name} size={56} />
-                    <span className="min-w-0 break-words text-base font-semibold leading-tight sm:text-xl">
-                      {match.home.name}
-                    </span>
+                <span className="flex min-w-0 items-center justify-end gap-2.5 text-right">
+                  <span className="min-w-0 truncate text-sm font-medium text-ink sm:text-base">
+                    {match.home.name}
                   </span>
-                  <span className="font-display text-3xl leading-none text-accent sm:text-5xl">
+                  <ClubLogo src={match.home.logoUrl} name={match.home.name} size={28} />
+                </span>
+                <span className="flex min-w-16 flex-col items-center text-center tabular-nums">
+                  <span className="text-sm font-semibold text-accent sm:text-base">
                     {formatTimeOfDay(match.kickoffAt, undefined, locale)}
                   </span>
-                  <span className="flex min-w-0 flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:text-left">
-                    <ClubLogo src={match.away.logoUrl} name={match.away.name} size={56} />
-                    <span className="min-w-0 break-words text-base font-semibold leading-tight sm:text-xl">
-                      {match.away.name}
-                    </span>
-                  </span>
-                </div>
-                <p className="mt-4 text-center text-sm text-muted">
-                  <time dateTime={match.kickoffAt}>
+                  <time dateTime={match.kickoffAt} className="text-[11px] text-muted">
                     {formatDayMonth(match.kickoffAt, undefined, locale)}
                   </time>
-                </p>
+                </span>
+                <span className="flex min-w-0 items-center gap-2.5 text-left">
+                  <ClubLogo src={match.away.logoUrl} name={match.away.name} size={28} />
+                  <span className="min-w-0 truncate text-sm font-medium text-ink sm:text-base">
+                    {match.away.name}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
-          <div className="flex justify-center">
+          <div className="flex justify-end border-t border-line px-4 py-3 sm:px-5">
             <Link
               href={LOGIN_HREF}
               data-umami-event="cta-click"
               data-umami-event-where="matches"
-              className={buttonClasses("primary", "min-h-12 w-full gap-3 px-8 text-base sm:w-auto")}
+              className={buttonClasses("primary", "w-full gap-2 sm:w-auto")}
             >
               {t.predict}
-              <ArrowRightIcon className="h-5 w-5" />
+              <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
-        </>
+        </div>
       )}
     </section>
   );
@@ -163,25 +159,27 @@ function Community() {
   const links = siteConfig.social.filter((link) => link.url);
   return (
     <aside aria-labelledby="community-title" className="flex flex-col gap-3">
-      <h2 id="community-title" className="text-h3 normal-case">
+      <h2 id="community-title" className="text-h3 font-semibold text-ink">
         {t.communityTitle}
       </h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
         {links.map((link) => (
           <li key={link.id}>
             <a
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors duration-200 hover:border-muted hover:bg-surface-hover"
+              className="flex min-h-11 items-center gap-3 rounded-md border border-line bg-surface px-3.5 py-2 transition-colors duration-150 hover:border-muted/60 hover:bg-surface-hover"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-bg text-ink">
-                {socialIcons[link.id]({ className: "h-5 w-5" })}
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-bg text-ink">
+                {socialIcons[link.id]({ className: "h-4 w-4" })}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{m.footer.social[link.id]}</span>
-                <span className="block text-xs text-muted">{t.follow}</span>
+                <span className="block truncate text-sm font-medium text-ink">
+                  {m.footer.social[link.id]}
+                </span>
               </span>
+              <span className="text-xs text-muted">{t.follow}</span>
               <span className="sr-only">{m.common.opensInNewTab}</span>
             </a>
           </li>
@@ -195,10 +193,9 @@ function Steps({ exact, outcome }: { exact: number; outcome: number }) {
   const locale = getLocale();
   const m = getMessages();
   const steps = [
-    { icon: <TelegramIcon className="h-5 w-5 text-telegram" />, ...m.home.steps.one },
-    { icon: <PencilIcon className="h-5 w-5" />, ...m.home.steps.two },
+    m.home.steps.one,
+    m.home.steps.two,
     {
-      icon: <TrophyIcon className="h-5 w-5" />,
       ...m.home.steps.three,
       text: m.home.steps.three.text
         .replace("{exact}", points(exact, locale))
@@ -206,23 +203,18 @@ function Steps({ exact, outcome }: { exact: number; outcome: number }) {
     },
   ];
   return (
-    <ol className="flex flex-col gap-5">
+    <ol className="grid gap-6 border-y border-line py-6 md:grid-cols-3">
       {steps.map((step, index) => (
-        <li key={step.title} className="flex gap-4">
+        <li key={step.title} className="flex gap-3">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-accent font-display text-lg text-black"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-surface-hover text-xs font-semibold text-accent tabular-nums"
           >
             {index + 1}
           </span>
           <div className="min-w-0">
-            <h3 className="flex items-center gap-2 text-lg normal-case">
-              {step.title}
-              <span className="flex h-8 w-8 items-center justify-center rounded-sm border border-line bg-bg text-ink">
-                {step.icon}
-              </span>
-            </h3>
-            <p className="mt-1 text-muted">{step.text}</p>
+            <h3 className="text-sm font-semibold text-ink">{step.title}</h3>
+            <p className="mt-1 text-sm text-muted">{step.text}</p>
           </div>
         </li>
       ))}
@@ -241,115 +233,16 @@ export async function StepsWithPoints() {
   );
 }
 
-/** Illustration only: the nicknames are invented, so it is labelled as an example. */
-function RatingMock() {
+function HowItWorks() {
   const m = getMessages();
-  const t = m.landing;
-  const rows = [
-    { place: 1, name: "GoalKing", points: 128, trend: "▲3", up: true },
-    { place: 2, name: "MatchMind", points: 121, trend: "▲1", up: true },
-    { place: 3, name: "VARmaster", points: 115, trend: "▼1", up: false },
-    { place: 4, name: "ScoreHunter", points: 110, trend: "▲4", up: true },
-  ];
   return (
-    <figure className="flex flex-col items-center gap-3">
-      <div
-        aria-hidden="true"
-        className="w-64 rounded-[2.5rem] border-[10px] border-black bg-bg p-4"
-      >
-        <div className="mx-auto mb-3 h-5 w-24 rounded-full bg-black" />
-        <p className="font-display text-2xl uppercase">{m.rating.title}</p>
-        <div className="mt-2 grid grid-cols-2 rounded-sm bg-surface p-1 text-center text-xs font-semibold">
-          <span className="rounded-sm bg-line py-1">{t.mockSeason}</span>
-          <span className="py-1 text-muted">{t.mockTour}</span>
-        </div>
-        <ul className="mt-3 flex flex-col gap-2">
-          {rows.map((row) => (
-            <li
-              key={row.place}
-              className={`flex items-center gap-2 rounded-md p-2 ${row.place === 1 ? "bg-accent/15" : "bg-surface"}`}
-            >
-              <span className="w-4 text-center text-sm font-semibold">{row.place}</span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-line text-xs text-ink">
-                {row.name[0]}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{row.name}</span>
-              <span className="text-right text-xs leading-tight">
-                <span className="block font-semibold">{row.points}</span>
-                <span className={row.up ? "text-success-ink" : "text-danger"}>{row.trend}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <figcaption className="text-sm text-muted">{t.mockCaption}</figcaption>
-    </figure>
-  );
-}
-
-function Benefits() {
-  const t = getMessages().landing;
-  const items = [
-    { icon: <BarsIcon className="h-6 w-6 text-accent" />, text: t.benefits.predict },
-    { icon: <TrophyIcon className="h-6 w-6 text-accent" />, text: t.benefits.points },
-    { icon: <CrownIcon className="h-6 w-6 text-accent" />, text: t.benefits.lead },
-  ];
-  return (
-    <ul className="flex flex-col gap-3">
-      {items.map((item) => (
-        <li
-          key={item.text}
-          className="flex min-h-16 items-center gap-3 rounded-lg border border-line bg-bg px-5 font-display text-2xl uppercase text-ink"
-        >
-          {item.icon}
-          {item.text}
-        </li>
-      ))}
-      <li className="flex min-h-14 items-center justify-between rounded-lg border border-line bg-bg px-5 font-display text-xl uppercase text-ink">
-        {t.benefits.free}
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-14 items-center justify-end rounded-full bg-accent p-1"
-        >
-          <span className="h-6 w-6 rounded-full bg-black" />
-        </span>
-      </li>
-    </ul>
-  );
-}
-
-function Panels() {
-  const m = getMessages();
-  const t = m.landing;
-  return (
-    <section id="how" aria-labelledby="how-title" className="flex scroll-mt-20 flex-col gap-4">
-      <h2 id="how-title" className="sr-only">
+    <section id="how" aria-labelledby="how-title" className="flex scroll-mt-16 flex-col gap-3">
+      <h2 id="how-title" className="text-h2 font-semibold text-ink">
         {m.home.howTitle}
       </h2>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4">
-          <div className="flex-1 rounded-lg border border-line bg-surface p-6">
-            <Suspense
-              fallback={<Steps exact={DEFAULT_POINTS.exact} outcome={DEFAULT_POINTS.outcome} />}
-            >
-              <StepsWithPoints />
-            </Suspense>
-          </div>
-          <p className="font-semibold">{t.captionOne}</p>
-        </div>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-1 items-center justify-center rounded-lg border border-line bg-surface p-6">
-            <RatingMock />
-          </div>
-          <p className="font-semibold">{t.captionTwo}</p>
-        </div>
-        <div className="flex flex-col gap-4">
-          <div className="flex-1 rounded-lg border border-line bg-surface p-6">
-            <Benefits />
-          </div>
-          <p className="font-semibold">{t.captionThree}</p>
-        </div>
-      </div>
+      <Suspense fallback={<Steps exact={DEFAULT_POINTS.exact} outcome={DEFAULT_POINTS.outcome} />}>
+        <StepsWithPoints />
+      </Suspense>
     </section>
   );
 }
@@ -359,56 +252,51 @@ function Faq() {
   return (
     <section
       aria-labelledby="faq-title"
-      className="grid gap-8 py-4 lg:grid-cols-[1fr_1.4fr] lg:gap-16"
+      className="grid gap-6 border-t border-line pt-8 lg:grid-cols-[1fr_2fr] lg:gap-12"
     >
-      <h2 id="faq-title" className="font-display text-5xl uppercase leading-none sm:text-6xl">
-        {/* Two lines: the question and the answer. */}
-        {t.faqTitle.split("\n").map((line) => (
-          <span key={line} className="block">
-            {line}{" "}
-          </span>
-        ))}
+      <h2 id="faq-title" className="text-h2 font-semibold text-ink">
+        {t.faqTitle}
       </h2>
       <FaqList items={t.faq} />
     </section>
   );
 }
 
-/** Where advertisers can write: a block in the style of a sponsors section, leading to the contacts. */
+/** Compact partnership bar leading to the contacts section in the footer. */
 export function AdSpace() {
   const t = getMessages().landing.ad;
   return (
-    <section aria-labelledby="ad-title" className="flex flex-col items-center gap-4 text-center">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{t.eyebrow}</p>
-      <h2 id="ad-title" className="text-h3 sm:text-h2">
-        {t.title}
-      </h2>
-      <div className="flex w-full flex-col items-center gap-6 rounded-lg border border-line bg-surface px-6 py-10 sm:py-14">
-        <p className="max-w-xl text-lg text-muted">{t.text}</p>
-        <a href="#contacts" className={buttonClasses("primary", "gap-3 px-8")}>
-          {t.button}
-          <ArrowRightIcon className="h-5 w-5" />
-        </a>
+    <section
+      aria-labelledby="ad-title"
+      className="flex flex-col justify-between gap-4 rounded-md border border-line bg-surface px-5 py-4 sm:flex-row sm:items-center"
+    >
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted">{t.eyebrow}</p>
+        <h2 id="ad-title" className="mt-0.5 text-h3 font-semibold text-ink">
+          {t.title}
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted">{t.text}</p>
       </div>
+      <a href="#contacts" className={buttonClasses("secondary", "shrink-0 gap-2")}>
+        {t.button}
+        <ArrowRightIcon className="h-4 w-4" />
+      </a>
     </section>
   );
 }
 
-/** Landing for guests: the promise, the next matches, how it works, videos, questions and an ad space. */
+/** Landing for guests: clear purpose, next matches, how it works, videos, FAQ and partnership. */
 export function GuestLanding({ videos }: { videos: ReactNode }) {
   return (
-    <Container
-      data-home-guest
-      className="flex flex-col gap-14 py-6 sm:gap-20 sm:py-10 lg:gap-24 lg:py-20"
-    >
+    <Container data-home-guest className="flex flex-col gap-10 py-6 sm:gap-12 sm:py-8 lg:py-10">
       <Hero />
-      <div className="grid gap-6">
-        <Suspense fallback={<Skeleton className="h-80 w-full rounded-lg" />}>
+      <div className="grid gap-8 lg:grid-cols-[1.7fr_1fr] lg:items-start">
+        <Suspense fallback={<Skeleton className="h-64 w-full rounded-md" />}>
           <UpcomingMatches />
         </Suspense>
         <Community />
       </div>
-      <Panels />
+      <HowItWorks />
       {videos}
       <Faq />
       <AdSpace />

@@ -6,12 +6,15 @@ import { cx } from "@/lib/cx";
 
 type Tab = { href: string; label: string };
 
-/** The four pages of the section; the current one is marked for screen readers too. */
+/** Manager section navigation: vertical sidebar on desktop, scrollable underline strip on mobile. */
 export function ManagerTabs({ tabs, label }: { tabs: Tab[]; label: string }) {
   const pathname = useAppPathname();
   return (
-    <nav aria-label={label} className="-mx-1 overflow-x-auto">
-      <ul className="flex w-max gap-2 px-1">
+    <nav
+      aria-label={label}
+      className="overflow-x-auto border-b border-line lg:overflow-visible lg:border-b-0"
+    >
+      <ul className="flex w-max gap-1 lg:w-full lg:flex-col lg:gap-0.5">
         {tabs.map((tab) => {
           const active =
             tab.href === "/manager" ? pathname === tab.href : pathname.startsWith(tab.href);
@@ -21,10 +24,10 @@ export function ManagerTabs({ tabs, label }: { tabs: Tab[]; label: string }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "inline-flex min-h-11 items-center rounded-sm border px-4 text-sm font-semibold",
+                  "relative inline-flex min-h-10 items-center px-3 text-sm font-medium transition-colors duration-150 lg:min-h-9 lg:w-full lg:rounded-sm",
                   active
-                    ? "border-accent bg-accent text-bg"
-                    : "border-line bg-surface text-ink hover:bg-surface-hover",
+                    ? "text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent lg:bg-surface-hover lg:text-accent lg:after:hidden"
+                    : "text-muted hover:text-ink lg:hover:bg-surface-hover/60",
                 )}
               >
                 {tab.label}

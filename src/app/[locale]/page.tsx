@@ -6,11 +6,11 @@ import { Loader } from "@/components/ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdSpace, GuestLanding } from "@/features/home/components/guest-landing";
 import { GuestSlot, SessionKnown } from "@/features/home/components/home-fallback";
-import { HomeBackdrop } from "@/features/home/components/home-backdrop";
-import { MemberAction, NextTour } from "@/features/home/components/next-tour";
+import { MemberSummary } from "@/features/home/components/member-hub";
+import { NextTour } from "@/features/home/components/next-tour";
 import { Leaders } from "@/features/home/components/leaders";
 import { LatestVideos, LatestVideosSkeleton } from "@/features/videos/components/latest-videos";
-import { getCurrentUser } from "@/server/services/current-user";
+import { getCurrentUser, type CurrentUser } from "@/server/services/current-user";
 import { siteOpenGraph } from "@/lib/open-graph";
 import { videosService } from "@/server/services/videos.server";
 import { getMessages, initLocale } from "@/i18n/server";
@@ -31,8 +31,8 @@ async function loadVideos(limit: number) {
 function Videos() {
   const t = getMessages();
   return (
-    <section aria-labelledby="videos-title" className="flex flex-col gap-6">
-      <h2 id="videos-title" className="text-h3 sm:text-h2">
+    <section aria-labelledby="videos-title" className="flex flex-col gap-4">
+      <h2 id="videos-title" className="text-h2 font-semibold text-ink">
         {t.home.videosTitle}
       </h2>
       <Suspense fallback={<LatestVideosSkeleton />}>
@@ -42,23 +42,40 @@ function Videos() {
   );
 }
 
-/** Signed-in visitors: the next tour with the main action, the season leaders, the videos and the ad space. */
-function MemberHome() {
+/** Signed-in visitors: personal football hub with rating, club status, next tour, leaders, videos, and partnership. */
+function MemberHome({ user }: { user: CurrentUser }) {
   const t = getMessages();
   return (
-    <Container className="flex flex-col gap-12 py-8 sm:gap-16 sm:py-12 lg:gap-24 lg:py-20">
-      <section aria-labelledby="next-tour-title" className="flex flex-col gap-4">
-        <h1 id="next-tour-title" className="text-h3 sm:text-h2">
-          {t.home.memberTitle}
+    <Container className="flex flex-col gap-8 py-6 sm:gap-10 sm:py-8">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-h1 font-bold text-ink">
+          {user.nickname ? `${t.home.hubTitle} · ${user.nickname}` : t.home.hubTitle}
         </h1>
-        <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-          <NextTour />
-        </Suspense>
-        <div>
-          <MemberAction />
-        </div>
-      </section>
-      <Leaders />
+      </header>
+
+      <Suspense
+        fallback={
+          <div className="grid gap-4 md:grid-cols-2">
+            <Skeleton className="h-28 w-full rounded-md" />
+            <Skeleton className="h-28 w-full rounded-md" />
+          </div>
+        }
+      >
+        <MemberSummary user={user} />
+      </Suspense>
+
+      <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr] lg:items-start">
+        <section aria-labelledby="next-tour-title" className="flex flex-col gap-3">
+          <h2 id="next-tour-title" className="text-h3 font-semibold text-ink">
+            {t.home.memberTitle}
+          </h2>
+          <Suspense fallback={<Skeleton className="h-56 w-full rounded-md" />}>
+            <NextTour showAction />
+          </Suspense>
+        </section>
+        <Leaders />
+      </div>
+
       <Videos />
       <AdSpace />
     </Container>
@@ -72,7 +89,7 @@ async function MemberSwitch() {
   return (
     <>
       <SessionKnown member />
-      <MemberHome />
+      <MemberHome user={user} />
     </>
   );
 }
@@ -84,8 +101,7 @@ async function MemberSwitch() {
 export default async function Home(props: PageProps<"/[locale]">) {
   await initLocale(props.params);
   return (
-    <div className="relative isolate flex flex-1 flex-col">
-      <HomeBackdrop />
+    <div className="flex flex-1 flex-col">
       <GuestSlot
         guest={<GuestLanding videos={<Videos />} />}
         loader={<Loader className="m-8 min-h-96 flex-1" showLabel />}

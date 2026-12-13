@@ -75,48 +75,55 @@ async function PredictionsContent({
       />
 
       {!season || !tour ? (
-        <p className="text-muted">{season ? t.predictions.noTours : t.predictions.noSeasons}</p>
+        <p className="text-sm text-muted">
+          {season ? t.predictions.noTours : t.predictions.noSeasons}
+        </p>
       ) : (
-        <section aria-labelledby="tour-title" className="flex flex-col gap-4">
-          <div>
-            <h2 id="tour-title" className="text-lg normal-case sm:text-h3 sm:uppercase">
-              {t.predictions.tourN.replace("{n}", String(tour.number))}
-              {tour.title ? ` · ${tour.title}` : ""}
-            </h2>
-            <p
-              className={`mt-2 inline-flex rounded-sm border px-3 py-1 text-sm font-semibold ${
-                tour.open && season.status !== "closed"
-                  ? "border-accent/50 text-accent"
-                  : "border-line text-muted"
-              }`}
-            >
-              {season.status === "closed"
-                ? t.predictions.seasonIsClosed
-                : tour.deadlineAt
-                  ? tour.open
-                    ? `${t.predictions.openUntil} ${formatDateTime(tour.deadlineAt, offset, locale)}`
-                    : `${t.predictions.closedSince} ${formatDateTime(tour.deadlineAt, offset, locale)}`
-                  : t.predictions.noDeadline}
-            </p>
+        <section aria-labelledby="tour-title" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 id="tour-title" className="text-h2 font-semibold text-ink">
+                {t.predictions.tourN.replace("{n}", String(tour.number))}
+                {tour.title ? ` · ${tour.title}` : ""}
+              </h2>
+              <span
+                className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-medium ${
+                  tour.open && season.status !== "closed"
+                    ? "border-accent/40 bg-accent/10 text-accent"
+                    : "border-line bg-surface text-muted"
+                }`}
+              >
+                {season.status === "closed"
+                  ? t.predictions.seasonIsClosed
+                  : tour.deadlineAt
+                    ? tour.open
+                      ? `${t.predictions.openUntil} ${formatDateTime(tour.deadlineAt, offset, locale)}`
+                      : `${t.predictions.closedSince} ${formatDateTime(tour.deadlineAt, offset, locale)}`
+                    : t.predictions.noDeadline}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <Link
+                href={`/rating?${query}`}
+                className="font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+              >
+                {t.predictions.toRating}
+              </Link>
+              {data.tournament && (
+                <details className="relative">
+                  <summary className="cursor-pointer font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
+                    {t.predictions.rulesTitle}
+                  </summary>
+                  <p className="mt-2 max-w-xl rounded-md border border-line bg-surface p-3 text-xs text-muted">
+                    {t.predictions.rules
+                      .replace("{exact}", points(data.tournament.pointsExact, locale))
+                      .replace("{outcome}", points(data.tournament.pointsOutcome, locale))}
+                  </p>
+                </details>
+              )}
+            </div>
           </div>
-          <p className="text-sm">
-            <Link
-              href={`/rating?${query}`}
-              className="inline-flex min-h-10 items-center rounded-sm border border-line px-4 font-semibold transition-colors duration-200 hover:bg-surface-hover"
-            >
-              {t.predictions.toRating}
-            </Link>
-          </p>
-          {data.tournament && (
-            <details className="group rounded-lg border border-line bg-surface px-5 py-4">
-              <summary className="cursor-pointer font-semibold">{t.predictions.rulesTitle}</summary>
-              <p className="mt-2 text-muted">
-                {t.predictions.rules
-                  .replace("{exact}", points(data.tournament.pointsExact, locale))
-                  .replace("{outcome}", points(data.tournament.pointsOutcome, locale))}
-              </p>
-            </details>
-          )}
+
           <PredictionTable
             key={tour.id}
             tourId={tour.id}
@@ -137,9 +144,11 @@ export default async function PredictionsPage(props: PageProps<"/[locale]/predic
   await initLocale(props.params);
   const t = getMessages();
   return (
-    <Container className="flex flex-col gap-6 py-8 sm:py-12 lg:py-20">
-      <h1 className="text-h3 sm:text-h1">{t.predictions.title}</h1>
-      <PredictionsTabs />
+    <Container className="flex flex-col gap-4 py-5 sm:py-6">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-h1 font-bold text-ink">{t.predictions.title}</h1>
+        <PredictionsTabs />
+      </div>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <PredictionsContent searchParams={props.searchParams} />
       </Suspense>

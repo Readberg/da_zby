@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
 }
 
 export const viewport: Viewport = {
-  themeColor: "#090909",
+  themeColor: "#111111",
 };
 
 /** Both languages are known at build time, so the static shell is prerendered for each (D-088). */

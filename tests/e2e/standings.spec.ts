@@ -15,10 +15,11 @@ test.describe("league table (guest, DAZBY-126)", () => {
         .getByRole("link", { name: "Таблица" }),
     ).toHaveAttribute("aria-current", "page");
     await openMenu(page);
-    await expect(page.getByRole("banner").getByRole("link", { name: "Прогнозы" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      page
+        .getByRole("navigation", { name: "Основная навигация" })
+        .getByRole("link", { name: "Прогнозы" }),
+    ).toHaveAttribute("aria-current", "page");
     // Either the table (a season exists) or an empty state: both are valid content.
     await expect(
       page

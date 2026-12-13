@@ -8,11 +8,11 @@ import type {
 import { cx } from "@/lib/cx";
 
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cx("block text-sm font-medium text-ink", className)} {...props} />;
+  return <label className={cx("block text-xs font-medium text-muted", className)} {...props} />;
 }
 
 const controlBase =
-  "w-full rounded-sm border bg-bg px-4 text-base text-ink placeholder:text-muted hover:border-muted focus-visible:border-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted";
+  "w-full rounded-sm border bg-bg px-3 text-sm text-ink placeholder:text-faint hover:border-muted/70 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted";
 
 const controlBorder = (invalid?: boolean) => (invalid ? "border-danger" : "border-line");
 
@@ -25,7 +25,7 @@ export function Input({ invalid, className, ...props }: InputProps) {
     <input
       aria-invalid={invalid || undefined}
       className={cx(
-        "min-h-11",
+        "min-h-10",
         controlBase,
         controlBorder(invalid),
         props.type === "number" && "no-spin",
@@ -42,7 +42,7 @@ export function Textarea({ invalid, className, ...props }: TextareaProps) {
   return (
     <textarea
       aria-invalid={invalid || undefined}
-      className={cx("min-h-28 py-2", controlBase, controlBorder(invalid), className)}
+      className={cx("min-h-24 py-2", controlBase, controlBorder(invalid), className)}
       {...props}
     />
   );
@@ -54,7 +54,7 @@ export function Select({ invalid, className, ...props }: SelectProps) {
   return (
     <select
       aria-invalid={invalid || undefined}
-      className={cx("min-h-11", controlBase, controlBorder(invalid), className)}
+      className={cx("min-h-10", controlBase, controlBorder(invalid), className)}
       {...props}
     />
   );

@@ -29,7 +29,7 @@ test("client JavaScript contains no server secrets", async ({ page, request }) =
   }
 });
 
-test("headings use the condensed Cyrillic display font in caps", async ({ page }) => {
+test("headings use Inter in normal case", async ({ page }) => {
   await page.goto("/");
   // The streamed home swaps its static copy for the final one: measure the final h1.
   await expect(page.locator("h1")).toHaveCount(1);
@@ -39,23 +39,23 @@ test("headings use the condensed Cyrillic display font in caps", async ({ page }
     const css = getComputedStyle(el);
     return { family: css.fontFamily, transform: css.textTransform };
   });
-  expect(style.family).toMatch(/Oswald/i);
-  expect(style.transform).toBe("uppercase");
+  expect(style.family).toMatch(/Inter/i);
+  expect(style.transform).toBe("none");
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
-    return document.fonts.check('700 16px "Oswald"', "Да забей");
+    return document.fonts.check('700 16px "Inter"', "Да забей");
   });
   expect(loaded).toBe(true);
 });
 
-test("header and footer controls are at least 44 px tall", async ({ page }) => {
+test("header and footer controls are at least 36 px tall", async ({ page }) => {
   await page.goto("/");
   const targets = page.locator("header a, footer a").filter({ visible: true });
   const count = await targets.count();
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
     const box = await targets.nth(i).boundingBox();
-    expect(box?.height ?? 0, await targets.nth(i).innerText()).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0, await targets.nth(i).innerText()).toBeGreaterThanOrEqual(36);
   }
 });
 

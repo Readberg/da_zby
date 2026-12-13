@@ -54,11 +54,11 @@ export const ru = {
     },
     ad: {
       eyebrow: "Партнёры",
-      title: "Здесь могла быть ваша реклама",
+      title: "Сотрудничество",
       text: "Расскажите о своём бренде аудитории «Да забей» — любителям белорусского футбола. Напишите нам, и мы обсудим формат.",
       button: "Связаться",
     },
-    faqTitle: "Вопросы?\nОтветы.",
+    faqTitle: "Вопросы и ответы",
     faq: [
       {
         q: "Что такое «Да забей»?",
@@ -100,6 +100,15 @@ export const ru = {
     /** The part of the headline set in the accent colour (one phrase, as in the brief). */
     headlineAccent: "когда ты в игре",
     ctaUser: "Сделать прогноз",
+    ctaTourResults: "Результаты тура",
+    ctaSeasonResults: "Итоги сезона",
+    hubTitle: "Мой футбол",
+    myRating: "Мой рейтинг",
+    myClub: "Футбольный менеджер",
+    noClubYet: "Клуб ещё не создан",
+    createClubCta: "Создать клуб",
+    openManager: "Открыть менеджер",
+    openChat: "Открыть чат",
     soonTitle: "Скоро начнём",
     soonText: "Ближайший тур появится здесь, как только мы заведём матчи. Заходите позже.",
     nextTour: "Ближайший тур · {n}",

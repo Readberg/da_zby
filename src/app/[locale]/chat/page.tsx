@@ -35,9 +35,11 @@ export default async function ChatPage(props: PageProps<"/[locale]/chat">) {
   await initLocale(props.params);
   const t = getMessages();
   return (
-    <Container className="flex flex-col gap-4 py-8 sm:py-12 lg:py-20">
-      <h1 className="font-display text-4xl uppercase">{t.chat.title}</h1>
-      <p className="max-w-prose text-muted">{t.chat.lead}</p>
+    <Container className="flex flex-col gap-3 py-5 sm:py-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+        <h1 className="text-h1 font-bold text-ink">{t.chat.title}</h1>
+        <p className="text-xs text-muted">{t.chat.lead}</p>
+      </div>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <ChatContent />
       </Suspense>

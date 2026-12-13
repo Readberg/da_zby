@@ -5,7 +5,11 @@ test.describe("predictions (guest)", () => {
     await page.goto("/predictions");
     await expect(page.getByRole("heading", { level: 1, name: "Прогнозы" })).toBeVisible();
     await openMenu(page);
-    await expect(page.getByRole("banner").getByRole("link", { name: "Прогнозы" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Основная навигация" })
+        .getByRole("link", { name: "Прогнозы" }),
+    ).toBeVisible();
     // Either the pickers (a tournament exists) or the empty state: both are valid content.
     await expect(page.getByLabel("Турнир").or(page.getByText("Турниров пока нет"))).toBeVisible({
       timeout: 15_000,

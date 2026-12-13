@@ -15,9 +15,13 @@ export function Table({
   ...props
 }: TableHTMLAttributes<HTMLTableElement> & { caption?: ReactNode }) {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-line bg-surface p-1 sm:p-3">
-      <table className={cx("w-full border-collapse text-sm sm:text-base", className)} {...props}>
-        {caption && <caption className="mb-2 text-left text-sm text-muted">{caption}</caption>}
+    <div className="w-full overflow-x-auto rounded-md border border-line bg-surface">
+      <table className={cx("w-full border-collapse text-sm tabular-nums", className)} {...props}>
+        {caption && (
+          <caption className="border-b border-line px-3 py-2 text-left text-xs text-muted">
+            {caption}
+          </caption>
+        )}
         {children}
       </table>
     </div>
@@ -25,11 +29,16 @@ export function Table({
 }
 
 export function THead({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cx("border-b border-line text-muted", className)} {...props} />;
+  return (
+    <thead
+      className={cx("border-b border-line bg-surface-alt/60 text-xs text-muted", className)}
+      {...props}
+    />
+  );
 }
 
 export function TBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cx("[&>tr:nth-child(even)]:bg-surface-alt", className)} {...props} />;
+  return <tbody className={cx("divide-y divide-line/70", className)} {...props} />;
 }
 
 export function TR({
@@ -40,7 +49,7 @@ export function TR({
   return (
     <tr
       className={cx(
-        "border-b border-line transition-colors duration-150 hover:bg-surface-hover",
+        "transition-colors duration-150 hover:bg-surface-hover/70",
         highlight && "bg-accent/15! font-semibold",
         className,
       )}
@@ -53,12 +62,12 @@ export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
   return (
     <th
       scope="col"
-      className={cx("px-2 py-2 text-left font-display uppercase sm:px-3", className)}
+      className={cx("px-3 py-2.5 text-left font-medium text-muted", className)}
       {...props}
     />
   );
 }
 
 export function TD({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cx("px-2 py-2 sm:px-3", className)} {...props} />;
+  return <td className={cx("px-3 py-2.5", className)} {...props} />;
 }

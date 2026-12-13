@@ -23,12 +23,11 @@ test.describe("landing (guest)", () => {
     await expect(action).toHaveAttribute("href", /\/login\?next=%2Fpredictions/);
   });
 
-  test("explains how it works in three steps with an example of the rating", async ({ page }) => {
+  test("explains how it works in three steps", async ({ page }) => {
     await openHome(page);
     const how = page.getByRole("region", { name: "Как это работает" });
     await expect(how).toBeVisible();
     await expect(how.locator("ol > li")).toHaveCount(3);
-    await expect(page.getByText("Пример рейтинга")).toBeVisible();
   });
 
   test("shows the next matches or the coming-soon message, then the videos", async ({ page }) => {
@@ -62,7 +61,7 @@ test.describe("landing (guest)", () => {
     test.skip((await rows.count()) === 0, "no matches in the next tour right now");
     const viewport = page.viewportSize()!;
     for (const row of await rows.all()) {
-      const names = row.locator("span.leading-tight");
+      const names = row.locator("span.truncate");
       await expect(names).toHaveCount(2);
       for (const name of await names.all()) {
         const box = await name.boundingBox();
@@ -80,7 +79,7 @@ test.describe("landing (guest)", () => {
     expect(button!.height).toBeGreaterThanOrEqual(44);
   });
 
-  test("shows the main video and three more, and the ad block leads to the contacts", async ({
+  test("shows the main video and three more, and the partnership block leads to the contacts", async ({
     page,
   }) => {
     await openHome(page);
@@ -89,7 +88,7 @@ test.describe("landing (guest)", () => {
     await expect(videos.getByRole("button")).toHaveCount(4);
 
     const ad = page.locator('[aria-labelledby="ad-title"]');
-    await expect(ad.getByRole("heading", { name: "Здесь могла быть ваша реклама" })).toBeVisible();
+    await expect(ad.getByRole("heading", { name: "Сотрудничество" })).toBeVisible();
     await ad.getByRole("link", { name: "Связаться" }).click();
     await expect(page.locator("#contacts")).toBeInViewport();
     await expect(page.locator("#contacts").getByText("Контакты")).toBeVisible();

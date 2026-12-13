@@ -45,14 +45,11 @@ export function VideoShowcase({ videos }: { videos: Video[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[2fr_1fr] lg:items-start">
-      <article
-        className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-3 sm:p-4"
-        aria-labelledby="current-video-title"
-      >
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.65fr_1fr] lg:items-start">
+      <article className="flex flex-col gap-3" aria-labelledby="current-video-title">
         <div
           ref={playerRef}
-          className="relative aspect-video w-full scroll-mt-4 overflow-hidden rounded-md bg-black"
+          className="relative aspect-video w-full scroll-mt-16 overflow-hidden rounded-md bg-black"
         >
           {started ? (
             <iframe
@@ -68,7 +65,7 @@ export function VideoShowcase({ videos }: { videos: Video[] }) {
               type="button"
               onClick={() => play(selected.id)}
               aria-label={`${t.home.playVideo}: ${selected.title}`}
-              className="group absolute inset-0 flex h-full w-full cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/80"
+              className="group absolute inset-0 flex h-full w-full cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
             >
               <Image
                 src={
@@ -81,75 +78,68 @@ export function VideoShowcase({ videos }: { videos: Video[] }) {
                 onError={() =>
                   setNoLarge((ids) => (ids.includes(selected.id) ? ids : [...ids, selected.id]))
                 }
-                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                className="object-cover"
               />
               <span
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/20"
+                className="absolute inset-0 bg-black/20 transition-colors duration-150 group-hover:bg-black/10"
               />
-              <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-accent text-black transition-all duration-200 group-hover:scale-105 group-hover:bg-accent-hover group-active:scale-95 sm:h-20 sm:w-20">
-                <PlayIcon className="h-9 w-9 sm:h-11 sm:w-11" />
+              <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-bg/90 text-ink transition-colors duration-150 group-hover:bg-accent group-hover:text-black">
+                <PlayIcon className="ml-0.5 h-7 w-7" />
               </span>
             </button>
           )}
         </div>
-        <h2
-          id="current-video-title"
-          className="px-1 text-lg normal-case sm:px-2 sm:text-h3 sm:uppercase"
-        >
-          {selected.title}
-        </h2>
-        <p className="flex flex-wrap items-center gap-x-4 px-1 text-sm text-muted sm:px-2">
-          <time dateTime={selected.publishedAt}>
-            {formatDate(selected.publishedAt, undefined, locale)}
-          </time>
-          <a
-            href={selected.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-ink underline underline-offset-4"
-          >
-            {t.home.watchOnYoutube}
-            <span className="sr-only"> {t.common.opensInNewTab}</span>
-          </a>
-        </p>
+        <div className="flex flex-col gap-1">
+          <h2 id="current-video-title" className="text-h3 font-semibold leading-snug text-ink">
+            {selected.title}
+          </h2>
+          <p className="flex flex-wrap items-center gap-x-4 text-xs text-muted">
+            <time dateTime={selected.publishedAt}>
+              {formatDate(selected.publishedAt, undefined, locale)}
+            </time>
+            <a
+              href={selected.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-8 items-center text-muted underline underline-offset-4 hover:text-ink"
+            >
+              {t.home.watchOnYoutube}
+              <span className="sr-only"> {t.common.opensInNewTab}</span>
+            </a>
+          </p>
+        </div>
       </article>
 
       {others.length > 0 && (
         <section aria-labelledby="more-videos-title" className="flex flex-col gap-3">
-          <h2 id="more-videos-title" className="text-lg sm:text-h3">
+          <h2 id="more-videos-title" className="text-sm font-semibold text-muted">
             {t.home.moreVideos}
           </h2>
-          <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-1">
+          <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-1 lg:gap-3">
             {others.map((video) => (
               <li key={video.id}>
                 <button
                   type="button"
                   onClick={() => play(video.id)}
                   className={cx(
-                    "group flex w-full cursor-pointer flex-col gap-3 rounded-lg border border-line bg-surface p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-surface-hover focus-visible:border-accent lg:flex-row lg:items-start",
+                    "group flex w-full cursor-pointer flex-col gap-2.5 rounded-sm text-left transition-colors duration-150 lg:flex-row lg:items-start",
                   )}
                 >
-                  <span className="relative aspect-video w-full shrink-0 overflow-hidden rounded-md bg-line lg:w-40">
+                  <span className="relative aspect-video w-full shrink-0 overflow-hidden rounded-sm bg-surface lg:w-36">
                     <Image
                       src={video.thumbnailUrl}
                       alt=""
                       fill
-                      sizes="(min-width: 1024px) 160px, (min-width: 480px) 50vw, 100vw"
-                      className="object-cover transition-transform group-hover:scale-105"
+                      sizes="(min-width: 1024px) 144px, (min-width: 480px) 50vw, 100vw"
+                      className="object-cover"
                     />
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-sm bg-accent text-black"
-                    >
-                      <PlayIcon className="ml-0.5 h-4 w-4" />
-                    </span>
                   </span>
-                  <span className="flex min-w-0 flex-col gap-1 px-1 pb-1 lg:px-0 lg:pb-0">
-                    <span className="line-clamp-3 font-semibold group-hover:underline">
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="line-clamp-2 text-sm font-medium leading-snug text-ink group-hover:text-accent">
                       {video.title}
                     </span>
-                    <time dateTime={video.publishedAt} className="text-sm text-muted">
+                    <time dateTime={video.publishedAt} className="text-xs text-muted">
                       {formatDate(video.publishedAt, undefined, locale)}
                     </time>
                   </span>

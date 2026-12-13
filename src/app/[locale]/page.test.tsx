@@ -9,6 +9,9 @@ vi.mock("@/server/services/home.cached", () => ({ getHomeCached: () => new Promi
 vi.mock("@/server/services/current-user", () => ({
   getCurrentUser: () => new Promise(() => {}),
 }));
+vi.mock("@/features/home/components/member-hub", () => ({
+  MemberSummary: () => null,
+}));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 
 const { default: Home } = await import("./page");
@@ -54,7 +57,7 @@ describe("Home page (landing)", () => {
 
   it("answers the common questions, the first one open", async () => {
     render(await Home(props));
-    expect(screen.getByRole("heading", { level: 2, name: /Вопросы[?] ?Ответы[.]/ })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Вопросы и ответы" })).toBeVisible();
     const questions = screen
       .getAllByRole("button", { expanded: false })
       .concat(screen.getAllByRole("button", { expanded: true }));
@@ -79,13 +82,13 @@ describe("Home page (landing)", () => {
     expect(hero).toHaveAttribute("data-umami-event-where", "hero");
   });
 
-  it("links the community, labels the rating example as an example", async () => {
+  it("links the community and partnership block", async () => {
     render(await Home(props));
     expect(screen.getByRole("link", { name: /YouTube/ })).toHaveAttribute(
       "href",
       "https://www.youtube.com/@da_zby",
     );
-    expect(screen.getByText("Пример рейтинга")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Сотрудничество" })).toBeVisible();
   });
 
   it("keeps the channel's videos below, under their own heading, with a loading state", async () => {

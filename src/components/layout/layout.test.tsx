@@ -19,9 +19,9 @@ describe("SiteHeader", () => {
 
   it("shows only existing pages and marks the current one", () => {
     render(<SiteHeader />);
-    const nav = screen.getByRole("navigation", { name: "Основная навигация" });
-    const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Главная", "Прогнозы", "Чат", "Менеджер"]);
+    const navs = screen.getAllByRole("navigation", { name: "Основная навигация" });
+    const links = within(navs[0]!).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(["Главная", "Прогнозы", "Менеджер", "Чат"]);
     expect(links[0]).toHaveAttribute("aria-current", "page");
   });
 });

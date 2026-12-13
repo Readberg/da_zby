@@ -24,37 +24,29 @@ test("unknown pages show the 404 page with a link home", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 
-test.describe("burger menu on a phone", () => {
-  test.skip(({ isMobile }) => !isMobile, "the burger exists below 1024 px");
+test.describe("mobile bottom navigation on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "the mobile bottom nav exists below 1024 px");
 
-  test("the links are in the burger, which opens, leads to a page and folds", async ({ page }) => {
+  test("main sections are directly reachable in the compact bottom bar and login stays in header", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const burger = page.getByRole("button", { name: "Меню" });
-    await expect(burger).toBeVisible();
-    // Not a second row of links: until the burger is opened there is no link to a section.
-    await expect(page.getByRole("banner").getByRole("link", { name: "Чат" })).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Войти" })).toBeVisible();
 
-    await openMenu(page);
-    for (const name of ["Главная", "Прогнозы", "Чат", "Менеджер", "Войти"]) {
-      await expect(page.getByRole("banner").getByRole("link", { name })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Основная навигация" });
+    for (const name of ["Главная", "Прогнозы", "Менеджер", "Чат"]) {
+      await expect(nav.getByRole("link", { name })).toBeVisible();
     }
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
 
-    await page.getByRole("banner").getByRole("link", { name: "Прогнозы" }).click();
+    await nav.getByRole("link", { name: "Прогнозы" }).click();
     await expect(page).toHaveURL(/\/predictions$/);
-    await expect(burger).toHaveAttribute("aria-expanded", "false");
-  });
-
-  test("Escape folds the open menu", async ({ page }) => {
-    await page.goto("/");
-    await openMenu(page);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Меню" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
+    await expect(nav.getByRole("link", { name: "Прогнозы" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   });
 });

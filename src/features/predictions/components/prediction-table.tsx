@@ -188,52 +188,68 @@ export function PredictionTable({
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {!signedIn && open && (
-        <p className="rounded-lg border border-line bg-surface p-4">
+        <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-muted">
           {t.predictions.guestPrompt}{" "}
-          <Link href={loginHref} className="font-semibold underline">
+          <Link href={loginHref} className="font-medium text-accent underline underline-offset-4">
             {t.auth.login}
           </Link>
         </p>
       )}
 
       {signedIn && hasResult && (
-        <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="text-sm font-semibold uppercase tracking-widest text-muted">
-            {t.predictions.tourResult}
-          </p>
-          <p className="mt-1 text-lg font-semibold">
-            <span className="text-accent">
-              <CountUp value={earned.points} />
-            </span>{" "}
-            {pointsWord(earned.points, locale)}
-            {t.predictions.tourResultText
-              .replace("{exact}", String(earned.exact))
-              .replace("{outcome}", String(earned.outcome))}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
+            <span className="text-xs font-medium uppercase tracking-wider text-muted">
+              {t.predictions.tourResult}
+            </span>
+            <span className="font-semibold text-ink">
+              <span className="text-accent">
+                <CountUp value={earned.points} />
+              </span>{" "}
+              {pointsWord(earned.points, locale)}
+              {t.predictions.tourResultText
+                .replace("{exact}", String(earned.exact))
+                .replace("{outcome}", String(earned.outcome))}
+            </span>
+          </div>
           {ratingHref && (
-            <Link href={ratingHref} className="mt-2 inline-block text-sm underline">
+            <Link
+              href={ratingHref}
+              className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+            >
               {t.predictions.tourTable}
             </Link>
           )}
         </div>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="divide-y divide-line/70 rounded-md border border-line bg-surface">
         {matches.map((match) => {
           const entry = entries[match.id] ?? { home: "", away: "" };
           const editable = canEdit && match.editable;
           const finished = match.status === "finished";
+          const statusChip = editable && !errors[match.id] ? chip(match) : null;
           return (
             <li
               key={match.id}
-              className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4 transition-colors duration-200 hover:bg-surface-hover sm:p-5"
+              className="flex flex-col gap-2 px-3 py-3 transition-colors hover:bg-surface-hover/50 sm:px-4"
             >
-              <p className="text-sm text-muted">
-                {formatDateTime(match.kickoffAt, offsetMinutes, locale)}
-                {match.status !== "scheduled" && !finished && (
-                  <span className="ml-2">· {t.predictions.matchStatuses[match.status]}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted tabular-nums">
+                <span>
+                  {formatDateTime(match.kickoffAt, offsetMinutes, locale)}
+                  {match.status !== "scheduled" && !finished && (
+                    <span className="ml-1.5">· {t.predictions.matchStatuses[match.status]}</span>
+                  )}
+                </span>
+                {statusChip && (
+                  <span
+                    className={`font-medium ${statusChip === "saved" ? "text-success-ink" : "text-accent"}`}
+                  >
+                    {statusChip === "saved" ? t.predictions.savedChip : t.predictions.notSaved}
+                  </span>
                 )}
-              </p>
+              </div>
+
               <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[1fr_auto_auto_auto_1fr] sm:gap-x-3">
                 <ClubName club={match.home} align="right" className="col-start-1 row-start-1" />
                 {editable ? (
@@ -247,11 +263,11 @@ export function PredictionTable({
                       value={entry.home}
                       invalid={Boolean(errors[match.id])}
                       onChange={(e) => change(match.id, "home", e.target.value)}
-                      className="col-start-2 row-start-1 w-14 px-1 text-center font-display text-lg sm:col-start-2"
+                      className="col-start-2 row-start-1 min-h-9 w-12 px-1 text-center text-sm font-semibold tabular-nums sm:col-start-2"
                     />
                     <span
                       aria-hidden="true"
-                      className="hidden sm:col-start-3 sm:row-start-1 sm:block"
+                      className="hidden text-muted sm:col-start-3 sm:row-start-1 sm:block"
                     >
                       :
                     </span>
@@ -264,12 +280,12 @@ export function PredictionTable({
                       value={entry.away}
                       invalid={Boolean(errors[match.id])}
                       onChange={(e) => change(match.id, "away", e.target.value)}
-                      className="col-start-2 row-start-2 w-14 px-1 text-center font-display text-lg sm:col-start-4 sm:row-start-1"
+                      className="col-start-2 row-start-2 min-h-9 w-12 px-1 text-center text-sm font-semibold tabular-nums sm:col-start-4 sm:row-start-1"
                     />
                   </>
                 ) : (
                   <span
-                    className="col-start-2 row-span-2 row-start-1 min-w-16 text-center font-display text-lg sm:col-span-3 sm:row-span-1 sm:min-w-24"
+                    className="col-start-2 row-span-2 row-start-1 min-w-16 text-center text-sm font-semibold tabular-nums sm:col-span-3 sm:row-span-1 sm:min-w-20"
                     aria-label={t.predictions.yourPrediction}
                   >
                     {match.prediction
@@ -284,32 +300,24 @@ export function PredictionTable({
                 />
               </div>
 
-              {editable && !errors[match.id] && chip(match) && (
-                <p
-                  className={`text-center text-sm ${chip(match) === "saved" ? "text-success-ink" : "text-muted"}`}
-                >
-                  {chip(match) === "saved" ? t.predictions.savedChip : t.predictions.notSaved}
-                </p>
-              )}
-
               {errors[match.id] && (
-                <p role="alert" className="text-center text-sm text-danger">
+                <p role="alert" className="text-center text-xs text-danger">
                   {errors[match.id]}
                 </p>
               )}
 
               {finished && (
-                <p className="flex flex-wrap items-center justify-center gap-3 text-sm">
-                  <span>
+                <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-line/50 pt-2 text-xs tabular-nums">
+                  <span className="text-muted">
                     {t.predictions.final}:{" "}
-                    <strong>
+                    <strong className="text-ink">
                       {match.homeScore} : {match.awayScore}
                     </strong>
                   </span>
                   {match.prediction?.result ? (
                     <>
                       <ResultBadge result={match.prediction.result} />
-                      <span>
+                      <span className="text-muted">
                         {t.predictions.points}:{" "}
                         <strong className="text-accent">{match.prediction.points ?? 0}</strong>
                       </span>
@@ -327,14 +335,14 @@ export function PredictionTable({
       </ul>
 
       {canEdit && editableMatches.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="sticky bottom-16 z-20 flex flex-wrap items-center gap-3 rounded-md border border-line bg-bg px-4 py-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0">
           <Button type="submit" loading={busy} disabled={!dirty}>
             {t.predictions.save}
           </Button>
           {message && (
             <p
               role={message.failed ? "alert" : "status"}
-              className={message.failed ? "text-sm text-danger" : "text-sm"}
+              className={message.failed ? "text-sm text-danger" : "text-sm text-success-ink"}
             >
               {message.text}
             </p>

@@ -1,5 +1,6 @@
 import { DormantBanner } from "./dormant-banner";
 import Link from "next/link";
+import { SettingsIcon } from "@/components/ui/icons";
 import { getLocale, getMessages } from "@/i18n/server";
 import { formatDateTime } from "@/lib/local-time";
 import { formatMoney } from "@/lib/manager/money-format";
@@ -23,12 +24,12 @@ function Preseason({ view, offsetMinutes }: { view: ManagerClubView; offsetMinut
   return (
     <section
       aria-labelledby="preseason-title"
-      className="flex flex-col gap-3 rounded-lg border border-accent bg-surface p-5"
+      className="flex flex-col gap-3 rounded-md border border-accent/50 bg-surface p-4"
     >
-      <h3 id="preseason-title" className="text-lg">
+      <h3 id="preseason-title" className="text-h3 font-semibold text-ink">
         {t.season.preseasonTitle}
       </h3>
-      <p className="max-w-prose text-muted">
+      <p className="max-w-prose text-sm text-muted">
         {t.season.preseasonText.replace(
           "{date}",
           formatDateTime(view.preseasonEndsAt, offsetMinutes, getLocale()),
@@ -47,19 +48,19 @@ function Retiring({ view }: { view: ManagerClubView }) {
   return (
     <section
       aria-labelledby="retiring-title"
-      className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5"
+      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4"
     >
-      <h3 id="retiring-title" className="text-lg">
+      <h3 id="retiring-title" className="text-sm font-semibold text-ink">
         {t.season.retiringTitle}
       </h3>
-      <p className="text-sm text-muted">{t.season.retiringText}</p>
-      <ul className="flex flex-col gap-1">
+      <p className="text-xs text-muted">{t.season.retiringText}</p>
+      <ul className="flex flex-col gap-1 text-sm">
         {retiring.map((player) => (
           <li key={player.id}>
             <PlayerLink id={player.id} name={`${player.firstName} ${player.lastName}`}>
               {player.firstName} {player.lastName}
             </PlayerLink>{" "}
-            <span className="text-sm text-muted">
+            <span className="text-xs text-muted">
               ({t.positionShort[player.position]}, {t.ageYears.replace("{n}", String(player.age))})
             </span>
           </li>
@@ -84,7 +85,7 @@ function NextMatch({
   if (!view.club) return null;
   if (view.leagueNumber === null) {
     return (
-      <p role="status" className="rounded-lg border border-line bg-surface p-4 text-muted">
+      <p role="status" className="rounded-md border border-line bg-surface p-4 text-sm text-muted">
         {t.hub.waitingLeague}
       </p>
     );
@@ -93,55 +94,64 @@ function NextMatch({
   return (
     <section
       aria-labelledby="next-match-title"
-      className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5"
+      className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4"
     >
-      <h3
-        id="next-match-title"
-        className="flex items-center gap-2 text-sm uppercase tracking-widest text-muted"
-      >
-        {t.hub.nextMatch}
-        <HelpHint faq="matches">{t.scheduleNote}</HelpHint>
-      </h3>
-      {match ? (
-        <>
-          <p className="text-sm text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3
+          id="next-match-title"
+          className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
+        >
+          {t.hub.nextMatch}
+          <HelpHint faq="matches">{t.scheduleNote}</HelpHint>
+        </h3>
+        {match && (
+          <p className="text-xs text-muted tabular-nums">
             {t.hub.round.replace("{n}", String(match.round))} ·{" "}
             {formatDateTime(match.kickoffAt, offsetMinutes, getLocale())} ·{" "}
             {match.home.clubId === view.club.id ? t.hub.home : t.hub.away}
           </p>
+        )}
+      </div>
+
+      {match ? (
+        <>
           <MatchTitle match={match} mineId={view.club.id} />
           {kickoffPassed(match.kickoffAt) && (
-            <p role="status" className="text-sm text-muted">
+            <p role="status" className="text-xs text-muted">
               {t.season.resultSoon}
             </p>
           )}
-          <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
-            <div className="flex justify-between gap-3 sm:block">
-              <dt className="text-muted">{t.timer.untilMatch}</dt>
-              <dd className="font-display text-2xl">
+          <dl className="grid gap-3 border-t border-line/70 pt-3 text-sm tabular-nums sm:grid-cols-2">
+            <div className="flex items-baseline justify-between gap-3 sm:block">
+              <dt className="text-xs text-muted">{t.timer.untilMatch}</dt>
+              <dd className="text-lg font-bold text-ink">
                 <Countdown to={match.kickoffAt} />
               </dd>
             </div>
-            <div className="flex justify-between gap-3 sm:block">
-              <dt className="text-muted">{t.timer.untilLock}</dt>
-              <dd className="font-display text-2xl">{deadline && <Countdown to={deadline} />}</dd>
+            <div className="flex items-baseline justify-between gap-3 sm:block">
+              <dt className="text-xs text-muted">{t.timer.untilLock}</dt>
+              <dd className="text-lg font-bold text-accent">
+                {deadline && <Countdown to={deadline} />}
+              </dd>
             </div>
           </dl>
-          {!kickoffPassed(deadline ?? match.kickoffAt) && (
-            <SendLineupButton
-              lockText={deadline ? formatDateTime(deadline, offsetMinutes, getLocale()) : null}
-              sentText={sentAt ? formatDateTime(sentAt, offsetMinutes, getLocale()) : null}
-            />
-          )}
-          <Link
-            href="/manager/lineup"
-            className="w-fit text-sm font-semibold text-accent hover:underline"
-          >
-            {t.hub.lineup}
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {!kickoffPassed(deadline ?? match.kickoffAt) && (
+              <SendLineupButton
+                lockText={deadline ? formatDateTime(deadline, offsetMinutes, getLocale()) : null}
+                sentText={sentAt ? formatDateTime(sentAt, offsetMinutes, getLocale()) : null}
+              />
+            )}
+            <Link
+              href="/manager/lineup"
+              className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+            >
+              {t.hub.lineup}
+            </Link>
+          </div>
         </>
       ) : (
-        <p className="text-muted">{t.hub.noNextMatch}</p>
+        <p className="text-sm text-muted">{t.hub.noNextMatch}</p>
       )}
     </section>
   );
@@ -167,52 +177,73 @@ export function ClubView({
   const country = t.countries[club.country as keyof typeof t.countries] ?? club.country;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {club.dormant && <DormantBanner />}
-      <div className="grid items-center gap-6 sm:grid-cols-[8rem_1fr]">
-        <ClubKit
-          primary={club.primaryColor}
-          secondary={club.secondaryColor}
-          label={t.kitLabel}
-          className="mx-auto max-w-28"
-        />
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <ClubBadge
-              logoUrl={club.logoUrl}
-              primary={club.primaryColor}
-              secondary={club.secondaryColor}
-              name={club.name}
-              size="md"
-            />
-            <div>
-              <h2 className="text-h3 sm:text-h2">{club.name}</h2>
-              <p className="text-muted">
-                {t.clubFrom.replace("{city}", club.city.name).replace("{country}", country)}
-                {view.leagueNumber !== null &&
-                  ` · ${t.hub.leagueLine.replace("{n}", String(view.leagueNumber))}${
-                    view.season ? ` · ${t.season.label.replace("{n}", String(view.season))}` : ""
-                  }`}
-              </p>
-            </div>
+
+      <div className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <ClubKit
+            primary={club.primaryColor}
+            secondary={club.secondaryColor}
+            label={t.kitLabel}
+            className="w-16 shrink-0"
+          />
+          <ClubBadge
+            logoUrl={club.logoUrl}
+            primary={club.primaryColor}
+            secondary={club.secondaryColor}
+            name={club.name}
+            size="md"
+          />
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-h2 font-bold text-ink">{club.name}</h2>
+            <p className="text-xs text-muted">
+              {t.clubFrom.replace("{city}", club.city.name).replace("{country}", country)}
+              {view.leagueNumber !== null &&
+                ` · ${t.hub.leagueLine.replace("{n}", String(view.leagueNumber))}${
+                  view.season ? ` · ${t.season.label.replace("{n}", String(view.season))}` : ""
+                }`}
+            </p>
           </div>
-          <p className="text-muted">
-            {t.money.budget}:{" "}
-            <Link href="/manager/finance" className="font-semibold hover:text-accent">
-              <span className={club.budget < 0 ? "text-danger" : "text-ink"}>
-                {formatMoney(club.budget, locale, t.money.format)}
-              </span>
-            </Link>
-          </p>
-          <p className="text-muted">
-            <Link href="/manager/rating" className="font-semibold hover:text-accent">
-              {t.rating.clubLine
-                .replace("{elo}", String(club.elo))
-                .replace("{peak}", String(club.eloPeak))}
-            </Link>
-          </p>
-          <LogoUploader userId={userId} logoUrl={club.logoUrl} />
+          <details className="relative">
+            <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-sm border border-line bg-bg px-3 text-xs font-medium text-muted transition-colors hover:border-muted/60 hover:bg-surface-hover hover:text-ink">
+              <SettingsIcon className="h-3.5 w-3.5" />
+              {club.logoUrl ? t.logo.replace : t.logo.upload}
+            </summary>
+            <div className="mt-2 rounded-md border border-line bg-bg p-3 sm:absolute sm:right-0 sm:z-20 sm:w-72">
+              <LogoUploader userId={userId} logoUrl={club.logoUrl} />
+            </div>
+          </details>
         </div>
+
+        <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm tabular-nums sm:grid-cols-3">
+          <div>
+            <dt className="text-xs text-muted">{t.money.budget}</dt>
+            <dd className="mt-0.5 font-semibold">
+              <Link href="/manager/finance" className="hover:text-accent">
+                <span className={club.budget < 0 ? "text-danger" : "text-ink"}>
+                  {formatMoney(club.budget, locale, t.money.format)}
+                </span>
+              </Link>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t.rating.title}</dt>
+            <dd className="mt-0.5 font-semibold">
+              <Link href="/manager/rating" className="text-ink hover:text-accent">
+                {t.rating.clubLine
+                  .replace("{elo}", String(club.elo))
+                  .replace("{peak}", String(club.eloPeak))}
+              </Link>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t.squadTitle}</dt>
+            <dd className="mt-0.5 font-semibold text-ink">
+              {t.squadCount.replace("{n}", String(players.length))}
+            </dd>
+          </div>
+        </dl>
       </div>
 
       {club.budget < 0 && (
@@ -225,10 +256,14 @@ export function ClubView({
       <Retiring view={view} />
 
       <section aria-labelledby="squad-title" className="flex flex-col gap-3">
-        <h3 id="squad-title" className="text-lg">
-          {t.squadTitle}
-        </h3>
-        <p className="text-sm text-muted">{t.squadCount.replace("{n}", String(players.length))}</p>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 id="squad-title" className="text-h3 font-semibold text-ink">
+            {t.squadTitle}
+          </h3>
+          <p className="text-xs text-muted">
+            {t.squadCount.replace("{n}", String(players.length))}
+          </p>
+        </div>
         <SquadTable players={players} />
       </section>
     </div>
