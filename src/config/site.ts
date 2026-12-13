@@ -24,9 +24,9 @@ export const siteConfig = {
     { id: "home", href: "/" },
     // Rating and the table are tabs of the predictions section: the item stays marked on them too.
     { id: "predictions", href: "/predictions", also: ["/rating", "/standings"] },
+    { id: "manager", href: "/manager", prefetch: false },
     // Not prefetched: the chat page brings the Supabase Realtime client (~200 KB) that no other page needs.
     { id: "chat", href: "/chat", prefetch: false },
-    { id: "manager", href: "/manager", prefetch: false },
   ],
 } as const;
 

@@ -7,74 +7,121 @@ import { getHomeCached } from "@/server/services/home.cached";
 import { composePredictionsPage } from "@/server/services/predictions";
 import { getMessages, getLocale } from "@/i18n/server";
 
-/** Next tour: the matches and the deadline, so a newcomer sees what to predict right away. */
-export async function NextTour() {
+/** Next tour: compact fixture list with deadline and season/tour-aware action. */
+export async function NextTour({ showAction = false }: { showAction?: boolean } = {}) {
   const locale = getLocale();
   const t = getMessages();
   await connection();
   const { pub } = await getHomeCached();
   const page = composePredictionsPage(pub, {}, undefined, new Date());
-  const { tour, matches, tournament } = page;
+  const { tour, season, matches, tournament } = page;
 
   if (!tournament || !tour) {
     return (
-      <div className="rounded-lg border border-line bg-surface p-6 sm:p-8">
-        <p className="text-lg font-semibold">{t.home.soonTitle}</p>
-        <p className="mt-2 text-muted">{t.home.soonText}</p>
+      <div className="rounded-md border border-line bg-surface p-5">
+        <p className="text-sm font-semibold text-ink">{t.home.soonTitle}</p>
+        <p className="mt-1 text-sm text-muted">{t.home.soonText}</p>
       </div>
     );
   }
 
+  const seasonClosed = season?.status === "closed";
+  const query = new URLSearchParams({ tournament: tournament.slug });
+  if (season) query.set("season", season.id);
+  if (!seasonClosed) query.set("tour", String(tour.number));
+
+  const ctaHref = seasonClosed
+    ? `/rating?${query}`
+    : tour.open
+      ? `/predictions?${query}`
+      : `/rating?${query}`;
+  const ctaLabel = seasonClosed
+    ? t.home.ctaSeasonResults
+    : tour.open
+      ? t.home.ctaUser
+      : t.home.ctaTourResults;
+
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-6 sm:p-8">
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-widest text-muted">
-          {tournament.name}
-        </p>
-        <h2 className="mt-1 text-h3 normal-case sm:text-h3">
-          {t.predictions.tourN.replace("{n}", String(tour.number))}
-          {tour.title ? ` · ${tour.title}` : ""}
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          {tour.deadlineAt
-            ? `${tour.open ? t.predictions.openUntil : t.predictions.closedSince} ${formatDateTime(tour.deadlineAt, undefined, locale)}`
-            : t.predictions.noDeadline}
-        </p>
+    <div className="flex flex-col rounded-md border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted">{tournament.name}</p>
+          <h2 className="text-h3 font-semibold text-ink">
+            {t.predictions.tourN.replace("{n}", String(tour.number))}
+            {tour.title ? ` · ${tour.title}` : ""}
+          </h2>
+        </div>
+        <span
+          className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-medium ${
+            tour.open && !seasonClosed
+              ? "border-accent/40 bg-accent/10 text-accent"
+              : "border-line bg-surface-alt text-muted"
+          }`}
+        >
+          {seasonClosed
+            ? t.predictions.seasonIsClosed
+            : tour.deadlineAt
+              ? `${tour.open ? t.predictions.openUntil : t.predictions.closedSince} ${formatDateTime(tour.deadlineAt, undefined, locale)}`
+              : t.predictions.noDeadline}
+        </span>
       </div>
-      <ul className="flex flex-col divide-y divide-line">
+
+      <ul className="divide-y divide-line/70">
         {matches.slice(0, 3).map((match) => (
-          <li key={match.id} className="py-4">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
-              <span className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row-reverse sm:justify-start sm:gap-3 sm:text-right">
-                <ClubLogo src={match.home.logoUrl} name={match.home.name} size={40} />
-                <span className="min-w-0 break-words text-sm font-semibold leading-tight sm:text-base">
-                  {match.home.name}
-                </span>
+          <li
+            key={match.id}
+            className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-hover/50"
+          >
+            <span className="flex min-w-0 items-center justify-end gap-2 text-right">
+              <span className="min-w-0 truncate text-sm font-medium text-ink">
+                {match.home.name}
               </span>
-              <span className="flex flex-col items-center gap-1 text-center">
-                <span className="font-display text-2xl leading-none text-accent sm:text-3xl">
-                  {match.status === "finished"
-                    ? `${match.homeScore} : ${match.awayScore}`
-                    : formatTimeOfDay(match.kickoffAt, undefined, locale)}
-                </span>
-                <span className="text-xs text-muted">
-                  {formatDayMonth(match.kickoffAt, undefined, locale)}
-                </span>
+              <ClubLogo src={match.home.logoUrl} name={match.home.name} size={24} />
+            </span>
+            <span className="flex min-w-16 flex-col items-center text-center tabular-nums">
+              <span className="text-sm font-semibold text-ink">
+                {match.status === "finished"
+                  ? `${match.homeScore} : ${match.awayScore}`
+                  : formatTimeOfDay(match.kickoffAt, undefined, locale)}
               </span>
-              <span className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-3 sm:text-left">
-                <ClubLogo src={match.away.logoUrl} name={match.away.name} size={40} />
-                <span className="min-w-0 break-words text-sm font-semibold leading-tight sm:text-base">
-                  {match.away.name}
-                </span>
+              <span className="text-[11px] text-muted">
+                {formatDayMonth(match.kickoffAt, undefined, locale)}
               </span>
-            </div>
+            </span>
+            <span className="flex min-w-0 items-center gap-2 text-left">
+              <ClubLogo src={match.away.logoUrl} name={match.away.name} size={24} />
+              <span className="min-w-0 truncate text-sm font-medium text-ink">
+                {match.away.name}
+              </span>
+            </span>
           </li>
         ))}
       </ul>
-      {matches.length > 3 && (
-        <p className="text-sm text-muted">
-          {t.home.moreMatches.replace("{n}", String(matches.length - 3))}
-        </p>
+
+      {(matches.length > 3 || showAction) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+          {matches.length > 3 ? (
+            <p className="text-xs text-muted">
+              {t.home.moreMatches.replace("{n}", String(matches.length - 3))}
+            </p>
+          ) : (
+            <span />
+          )}
+          {showAction && (
+            <Link
+              href={ctaHref}
+              data-umami-event="cta-click"
+              data-umami-event-where="member"
+              className={buttonClasses(
+                tour.open && !seasonClosed ? "primary" : "secondary",
+                "",
+                "sm",
+              )}
+            >
+              {ctaLabel}
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );
@@ -88,7 +135,7 @@ export function MemberAction() {
       href="/predictions"
       data-umami-event="cta-click"
       data-umami-event-where="member"
-      className={buttonClasses("primary", "min-h-12 px-8 text-lg")}
+      className={buttonClasses("primary")}
     >
       {t.home.ctaUser}
     </Link>

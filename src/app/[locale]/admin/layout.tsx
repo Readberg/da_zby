@@ -24,19 +24,21 @@ async function AdminGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Container className="flex flex-col gap-8 py-8 sm:py-12">
-      <header className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:p-5">
-        <Link
-          href="/admin"
-          className="w-fit text-sm font-semibold uppercase tracking-widest text-muted hover:text-ink"
-        >
-          {ru.admin.title}
-        </Link>
-        <Suspense fallback={<div className="h-11" aria-hidden="true" />}>
-          <AdminNav role={admin.role} />
-        </Suspense>
-      </header>
-      {children}
+    <Container wide className="py-5 sm:py-6">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <aside className="flex flex-col gap-2 lg:sticky lg:top-20">
+          <Link
+            href="/admin"
+            className="w-fit px-3 text-xs font-semibold uppercase tracking-wider text-muted hover:text-ink"
+          >
+            {ru.admin.title}
+          </Link>
+          <Suspense fallback={<div className="h-9" aria-hidden="true" />}>
+            <AdminNav role={admin.role} />
+          </Suspense>
+        </aside>
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
     </Container>
   );
 }
@@ -45,7 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <Container className="py-8 sm:py-12">
+        <Container wide className="py-5 sm:py-6">
           <Skeleton className="h-64 max-w-xl" />
         </Container>
       }

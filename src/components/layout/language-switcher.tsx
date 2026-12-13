@@ -82,15 +82,15 @@ export function LanguageSwitcher({
         aria-label={compact ? undefined : `${t.footer.languageLabel}: ${LOCALE_NAMES[locale]}`}
         onClick={() => setOpen((value) => !value)}
         className={cx(
-          "inline-flex min-h-11 cursor-pointer items-center text-ink transition-colors",
+          "inline-flex cursor-pointer items-center text-ink transition-colors",
           compact
-            ? "gap-2 rounded-sm border border-line px-3 text-sm font-semibold uppercase tracking-wide hover:bg-surface-hover"
-            : "gap-3 rounded-md border border-line bg-bg px-4 hover:border-muted",
+            ? "h-9 gap-1.5 rounded-sm border border-line px-2.5 text-xs font-medium uppercase hover:border-muted/60 hover:bg-surface-hover"
+            : "h-9 gap-2 rounded-sm border border-line bg-bg px-3 text-xs font-medium hover:border-muted/60 hover:bg-surface-hover",
         )}
       >
         {compact ? (
           <>
-            <LocaleFlag locale={locale} className="h-4 w-6 rounded-[2px]" />
+            <LocaleFlag locale={locale} className="h-3.5 w-5 rounded-[2px]" />
             {/* The code is for the eye; the name for assistive technology (the code is not a word). */}
             <span aria-hidden="true">{locale}</span>
             <span className="sr-only">
@@ -99,12 +99,15 @@ export function LanguageSwitcher({
           </>
         ) : (
           <>
-            <GlobeIcon className="h-5 w-5" />
+            <GlobeIcon className="h-4 w-4 text-muted" />
             {LOCALE_NAMES[locale]}
           </>
         )}
         <ChevronDownIcon
-          className={cx("h-4 w-4 transition-transform duration-200", open && "rotate-180")}
+          className={cx(
+            "h-3.5 w-3.5 text-muted transition-transform duration-150",
+            open && "rotate-180",
+          )}
         />
       </button>
 

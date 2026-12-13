@@ -1,5 +1,4 @@
 import { buttonClasses } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { siteConfig } from "@/config/site";
 import { VideosUnavailableError, type Video } from "@/server/services/videos";
@@ -14,18 +13,19 @@ const channelUrl = siteConfig.social.find((link) => link.id === "youtube")?.url 
 export function VideosUnavailable() {
   const t = getMessages();
   return (
-    <Card variant="accent" title={t.home.unavailableTitle}>
-      <p className="mb-4">{t.home.unavailableText}</p>
+    <div className="flex flex-col items-start gap-3 rounded-md border border-line bg-surface p-5">
+      <h3 className="text-h3 font-semibold text-ink">{t.home.unavailableTitle}</h3>
+      <p className="max-w-prose text-sm text-muted">{t.home.unavailableText}</p>
       <a
         href={channelUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={buttonClasses("primary")}
+        className={buttonClasses("secondary")}
       >
         {t.home.toChannel}
         <span className="sr-only"> {t.common.opensInNewTab}</span>
       </a>
-    </Card>
+    </div>
   );
 }
 

@@ -10,8 +10,8 @@ type Tab = { href: string; label: string };
 export function PredictionsTabsNav({ tabs, label }: { tabs: Tab[]; label: string }) {
   const pathname = useAppPathname();
   return (
-    <nav aria-label={label} className="-mx-1 overflow-x-auto">
-      <ul className="flex w-max gap-2 px-1">
+    <nav aria-label={label} className="overflow-x-auto border-b border-line">
+      <ul className="flex w-max gap-1">
         {tabs.map((tab) => {
           const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
@@ -20,10 +20,10 @@ export function PredictionsTabsNav({ tabs, label }: { tabs: Tab[]; label: string
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "inline-flex min-h-11 items-center rounded-sm border px-4 text-sm font-semibold",
+                  "relative inline-flex min-h-10 items-center px-3.5 text-sm font-medium transition-colors duration-150",
                   active
-                    ? "border-accent bg-accent text-bg"
-                    : "border-line bg-surface text-ink hover:bg-surface-hover",
+                    ? "text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent"
+                    : "text-muted hover:text-ink",
                 )}
               >
                 {tab.label}

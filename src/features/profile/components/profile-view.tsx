@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { Card } from "@/components/ui/card";
 import { ProfileStats } from "@/features/rating/components/profile-stats";
 import { countryName } from "@/lib/countries";
 import { formatDate } from "@/lib/time";
@@ -27,42 +26,85 @@ export function ProfileView({
     .filter(Boolean)
     .join(", ");
 
+  const totalPoints = stats.reduce((sum, row) => sum + row.points, 0);
+  const totalPredictions = stats.reduce((sum, row) => sum + row.predictionsCount, 0);
+  const totalWins = stats.reduce((sum, row) => sum + row.winsCount, 0);
+  const overallWinRate =
+    totalPredictions > 0 ? Math.round((totalWins / totalPredictions) * 1000) / 10 : null;
+  const bestPlace = stats.reduce<number | null>(
+    (best, row) => (row.place !== null && (best === null || row.place < best) ? row.place : best),
+    null,
+  );
+
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface p-5 sm:p-6">
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-center gap-4 border-b border-line pb-5">
         <Avatar src={profile.avatarUrl} name={profile.nickname} size="lg" />
-        <div className="flex flex-col gap-1">
-          <h1 className="text-h3 normal-case sm:text-h2">{profile.nickname}</h1>
-          {profile.fullName && <p className="text-lg">{profile.fullName}</p>}
-          {place && <p className="text-muted">{place}</p>}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-h1 font-bold text-ink">{profile.nickname}</h1>
+          {(profile.fullName || place) && (
+            <p className="mt-0.5 text-sm text-muted">
+              {[profile.fullName, place].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
-        {actions && <div className="sm:ml-auto">{actions}</div>}
+        {actions && <div className="shrink-0">{actions}</div>}
       </header>
 
-      {profile.about && <p className="max-w-prose whitespace-pre-line">{profile.about}</p>}
+      {profile.about && (
+        <p className="max-w-prose whitespace-pre-line text-sm text-ink">{profile.about}</p>
+      )}
 
-      <dl className="grid max-w-md gap-1 text-sm">
+      {stats.length > 0 && (
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line tabular-nums sm:grid-cols-4">
+          <div className="bg-surface px-4 py-3">
+            <dt className="text-xs text-muted">{t.publicProfile.stats.place}</dt>
+            <dd className="mt-0.5 text-xl font-bold text-accent">
+              {bestPlace ? `#${bestPlace}` : "—"}
+            </dd>
+          </div>
+          <div className="bg-surface px-4 py-3">
+            <dt className="text-xs text-muted">{t.publicProfile.stats.points}</dt>
+            <dd className="mt-0.5 text-xl font-bold text-ink">{totalPoints}</dd>
+          </div>
+          <div className="bg-surface px-4 py-3">
+            <dt className="text-xs text-muted">{t.publicProfile.stats.predictions}</dt>
+            <dd className="mt-0.5 text-xl font-bold text-ink">{totalPredictions}</dd>
+          </div>
+          <div className="bg-surface px-4 py-3">
+            <dt className="text-xs text-muted">{t.publicProfile.stats.winRate}</dt>
+            <dd className="mt-0.5 text-xl font-bold text-ink">
+              {overallWinRate === null ? "—" : `${String(overallWinRate).replace(".", ",")}%`}
+            </dd>
+          </div>
+        </dl>
+      )}
+
+      <section aria-labelledby="profile-stats-title" className="flex flex-col gap-3">
+        <h2 id="profile-stats-title" className="text-h3 font-semibold text-ink">
+          {t.publicProfile.statsTitle}
+        </h2>
+        <ProfileStats rows={stats} />
+      </section>
+
+      <dl className="flex flex-wrap gap-x-6 gap-y-1.5 border-t border-line pt-4 text-xs text-muted">
         {profile.contact && (
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-muted">{t.publicProfile.contact}:</dt>
-            <dd>{profile.contact}</dd>
+          <div className="flex gap-x-1.5">
+            <dt>{t.publicProfile.contact}:</dt>
+            <dd className="text-ink">{profile.contact}</dd>
           </div>
         )}
-        <div className="flex flex-wrap gap-x-2">
-          <dt className="text-muted">{t.publicProfile.registered}:</dt>
+        <div className="flex gap-x-1.5">
+          <dt>{t.publicProfile.registered}:</dt>
           <dd>{formatDate(profile.createdAt, undefined, locale)}</dd>
         </div>
         {profile.lastLoginAt && (
-          <div className="flex flex-wrap gap-x-2">
-            <dt className="text-muted">{t.publicProfile.lastLogin}:</dt>
+          <div className="flex gap-x-1.5">
+            <dt>{t.publicProfile.lastLogin}:</dt>
             <dd>{formatDate(profile.lastLoginAt, undefined, locale)}</dd>
           </div>
         )}
       </dl>
-
-      <Card title={t.publicProfile.statsTitle}>
-        <ProfileStats rows={stats} />
-      </Card>
     </div>
   );
 }

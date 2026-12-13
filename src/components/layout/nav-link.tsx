@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 const base =
-  "inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-semibold uppercase tracking-wide transition-colors duration-200 xl:px-4";
+  "relative inline-flex min-h-10 items-center px-3 text-sm font-medium transition-colors duration-150";
 
 /** Navigation link that marks the current page. Needs a <Suspense> boundary around it. */
 type NavLinkProps = {
@@ -31,7 +31,9 @@ export function NavLink({ href, children, prefetch, className, also = [] }: NavL
       aria-current={active ? "page" : undefined}
       className={cx(
         base,
-        active ? "bg-surface-hover text-ink" : "text-muted hover:bg-surface-hover hover:text-ink",
+        active
+          ? "text-accent after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent"
+          : "text-muted hover:text-ink",
         className,
       )}
     >
@@ -46,7 +48,7 @@ export function StaticNavLink({ href, children, prefetch, className }: NavLinkPr
     <Link
       href={href}
       prefetch={prefetch}
-      className={cx(base, "text-muted hover:bg-surface-hover hover:text-ink", className)}
+      className={cx(base, "text-muted hover:text-ink", className)}
     >
       {children}
     </Link>

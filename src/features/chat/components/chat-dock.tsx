@@ -125,10 +125,10 @@ export function ChatDock({ userId, isAdmin }: { userId: string; isAdmin: boolean
           aria-label={t.dockLabel}
           ref={panelRef}
           tabIndex={-1}
-          className="fixed bottom-0 right-6 z-40 flex h-[min(26rem,calc(100vh-4rem))] w-72 animate-page-in flex-col overflow-hidden rounded-t-lg border border-b-0 border-line bg-surface outline-none"
+          className="fixed bottom-0 right-6 z-40 flex h-[min(26rem,calc(100vh-4.5rem))] w-80 animate-page-in flex-col overflow-hidden rounded-t-md border border-b-0 border-line bg-surface outline-none"
         >
           <header className="flex shrink-0 items-center justify-between border-b border-line">
-            <h2 className="flex items-center gap-2 px-3 font-display text-sm uppercase tracking-wide">
+            <h2 className="flex items-center gap-2 px-3 text-sm font-semibold text-ink">
               <ChatIcon className="h-4 w-4 text-accent" />
               {t.title}
             </h2>
@@ -136,7 +136,7 @@ export function ChatDock({ userId, isAdmin }: { userId: string; isAdmin: boolean
               type="button"
               onClick={() => writeOpen(false)}
               aria-label={t.closeLabel}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center text-muted transition-colors duration-200 hover:bg-surface-hover hover:text-ink"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center text-muted transition-colors duration-150 hover:bg-surface-hover hover:text-ink"
             >
               <ChevronDownIcon className="h-4 w-4" />
             </button>
@@ -157,13 +157,13 @@ export function ChatDock({ userId, isAdmin }: { userId: string; isAdmin: boolean
           aria-expanded="false"
           aria-controls="chat-dock"
           aria-label={t.openLabel}
-          className="fixed bottom-0 right-6 z-40 flex h-10 w-48 cursor-pointer items-center justify-between rounded-t-lg border border-b-0 border-line bg-surface px-3 font-display text-sm uppercase tracking-wide text-ink transition-colors duration-200 hover:bg-surface-hover"
+          className="fixed bottom-0 right-6 z-40 flex h-9 w-44 cursor-pointer items-center justify-between rounded-t-md border border-b-0 border-line bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-hover"
         >
           <span className="flex items-center gap-2">
             <ChatIcon className="h-4 w-4 text-accent" />
             {t.title}
           </span>
-          <ChevronDownIcon className="h-4 w-4 rotate-180 text-muted" />
+          <ChevronDownIcon className="h-3.5 w-3.5 rotate-180 text-muted" />
         </button>
       )}
     </div>

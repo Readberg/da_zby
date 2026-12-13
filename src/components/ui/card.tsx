@@ -23,10 +23,10 @@ export function Card({
   return (
     <Tag
       className={cx(
-        "rounded-lg border p-5 sm:p-8",
+        "rounded-md border p-4 sm:p-5",
         accent ? "border-accent/40 bg-black text-white" : "border-line bg-surface text-ink",
         interactive &&
-          "ring-2 ring-transparent transition-shadow duration-200 hover:ring-accent group-hover:ring-accent",
+          "transition-colors duration-150 hover:border-muted/60 hover:bg-surface-hover group-hover:border-muted/60 group-hover:bg-surface-hover",
         className,
       )}
       {...props}
@@ -34,8 +34,8 @@ export function Card({
       {title && (
         <h3
           className={cx(
-            "mb-4 border-b pb-3 text-lg sm:text-h3",
-            accent ? "border-white/20 text-accent" : "border-line text-ink",
+            "mb-3 border-b pb-2.5 text-h3 font-semibold",
+            accent ? "border-white/15 text-accent" : "border-line text-ink",
           )}
         >
           {title}

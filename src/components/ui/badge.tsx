@@ -4,10 +4,9 @@ import { getMessages } from "@/i18n/server";
 export type PredictionResult = "exact" | "outcome" | "miss";
 
 const styles: Record<PredictionResult, string> = {
-  // Black on green: white text would fall below WCAG AA contrast.
-  exact: "bg-success text-black",
-  outcome: "bg-accent text-black",
-  miss: "bg-surface text-danger border border-line",
+  exact: "border border-success/35 bg-success/15 text-success-ink",
+  outcome: "border border-accent/35 bg-accent/15 text-accent",
+  miss: "border border-line bg-surface-alt text-muted",
 };
 
 /** Prediction result badge; always carries text so the meaning is not conveyed by colour only. */
@@ -22,7 +21,7 @@ export function ResultBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-sm px-2 py-0.5 text-sm font-semibold",
+        "inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap",
         styles[result],
         className,
       )}

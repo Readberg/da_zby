@@ -231,16 +231,14 @@ export function ChatView({
     }).format(new Date(new Date(iso).getTime() + utcOffsetMinutes * 60_000));
 
   const statusText = status === "live" ? t.live : status === "offline" ? t.offline : t.connecting;
-  const linkButton =
-    "min-h-6 cursor-pointer text-muted underline underline-offset-4 hover:text-ink";
+  const statusDot =
+    status === "live" ? "bg-success" : status === "offline" ? "bg-danger" : "bg-accent";
+  const GROUP_GAP_MS = 5 * 60_000;
 
   return (
-    <div className={dock ? "flex h-full min-h-0 flex-col gap-2" : "flex flex-col gap-4"}>
-      <p className={dock ? "text-xs text-muted" : "text-sm text-muted"} role="status">
-        <span
-          aria-hidden="true"
-          className={`mr-2 inline-block h-2 w-2 rounded-full ${status === "live" ? "bg-accent" : "bg-muted"}`}
-        />
+    <div className={dock ? "flex h-full min-h-0 flex-col gap-2" : "flex flex-col gap-3"}>
+      <p className="flex items-center gap-2 text-xs text-muted" role="status">
+        <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${statusDot}`} />
         {statusText}
       </p>
 
@@ -250,18 +248,28 @@ export function ChatView({
         aria-label={t.listLabel}
         className={
           dock
-            ? "flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto rounded-md border border-line bg-bg p-2.5"
-            : "flex h-[60vh] min-h-72 flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-surface p-3 sm:p-4"
+            ? "flex min-h-0 flex-1 flex-col overflow-y-auto rounded-sm border border-line bg-bg px-2 py-2"
+            : "flex h-[62vh] min-h-72 flex-col overflow-y-auto rounded-md border border-line bg-surface px-3 py-3 sm:px-4"
         }
       >
-        {messages.length === 0 && <li className="m-auto text-muted">{t.empty}</li>}
+        {messages.length === 0 && <li className="m-auto text-sm text-muted">{t.empty}</li>}
         {messages.flatMap((message, index) => {
           const mine = message.userId === currentUserId;
+          const prev = index > 0 ? messages[index - 1] : undefined;
           const day = dayKey(message.createdAt, utcOffsetMinutes);
-          const startsDay =
-            index === 0 || day !== dayKey(messages[index - 1]!.createdAt, utcOffsetMinutes);
+          const startsDay = !prev || day !== dayKey(prev.createdAt, utcOffsetMinutes);
+          const grouped =
+            !startsDay &&
+            prev?.userId === message.userId &&
+            new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime() <
+              GROUP_GAP_MS;
+          const canModerate = mine || isAdmin;
+
           const separator = startsDay ? (
-            <li key={`day-${day}`} className="flex items-center gap-3 text-xs text-muted">
+            <li
+              key={`day-${day}`}
+              className="my-2 flex items-center gap-3 text-[11px] font-medium text-muted first:mt-0"
+            >
               <span aria-hidden="true" className="h-px flex-1 bg-line" />
               <time dateTime={day}>
                 {dayLabel(message.createdAt, now, utcOffsetMinutes, locale, t)}
@@ -269,59 +277,96 @@ export function ChatView({
               <span aria-hidden="true" className="h-px flex-1 bg-line" />
             </li>
           ) : null;
+
           const item = (
-            <li key={message.id} className={dock ? "flex gap-2" : "flex gap-3"}>
-              <Link
-                href={profileHref(message.nickname)}
-                aria-label={message.nickname}
-                className="h-fit shrink-0 rounded-full transition-opacity duration-200 hover:opacity-80"
-              >
-                <Avatar
-                  src={avatarUrl(message.avatarPath)}
-                  name={message.nickname}
-                  size={dock ? "xs" : "sm"}
-                />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <p
-                  className={`flex flex-wrap items-baseline gap-x-2 ${dock ? "text-xs" : "text-sm"}`}
+            <li
+              key={message.id}
+              className={`group relative flex rounded-sm px-1.5 transition-colors hover:bg-surface-hover/50 ${
+                dock ? "gap-2" : "gap-3"
+              } ${grouped ? "py-0.5" : "mt-2 py-1 first:mt-0"}`}
+            >
+              {grouped ? (
+                <span
+                  className={`shrink-0 select-none text-right text-[10px] leading-5 text-muted opacity-0 tabular-nums group-hover:opacity-100 ${
+                    dock ? "w-6" : "w-8"
+                  }`}
                 >
-                  <Link
-                    href={profileHref(message.nickname)}
-                    className={`font-semibold hover:underline ${mine ? "text-accent" : "text-ink"}`}
+                  <time dateTime={message.createdAt}>{time(message.createdAt)}</time>
+                </span>
+              ) : (
+                <Link
+                  href={profileHref(message.nickname)}
+                  aria-label={message.nickname}
+                  className="mt-0.5 h-fit shrink-0 rounded-full transition-opacity duration-150 hover:opacity-80"
+                >
+                  <Avatar
+                    src={avatarUrl(message.avatarPath)}
+                    name={message.nickname}
+                    size={dock ? "xs" : "sm"}
+                  />
+                </Link>
+              )}
+
+              <div className="min-w-0 flex-1">
+                {!grouped && (
+                  <p
+                    className={`flex flex-wrap items-baseline gap-x-2 ${dock ? "text-xs" : "text-sm"}`}
                   >
-                    {message.nickname}
-                  </Link>
-                  <time dateTime={message.createdAt} className="text-muted">
-                    {time(message.createdAt)}
-                  </time>
-                  {(mine || isAdmin) && (
-                    <button
-                      type="button"
-                      onClick={() => void remove(message.id)}
-                      aria-label={t.deleteLabel}
-                      className={linkButton}
+                    <Link
+                      href={profileHref(message.nickname)}
+                      className={`font-semibold hover:underline ${mine ? "text-accent" : "text-ink"}`}
                     >
-                      {t.deleteMessage}
-                    </button>
-                  )}
-                  {isAdmin && !mine && (
-                    <button
-                      type="button"
-                      onClick={() => void ban(message.userId)}
-                      aria-label={`${t.banLabel}: ${message.nickname}`}
-                      className={linkButton}
+                      {message.nickname}
+                    </Link>
+                    <time
+                      dateTime={message.createdAt}
+                      className="text-[11px] text-muted tabular-nums"
                     >
-                      {t.ban}
-                    </button>
-                  )}
-                </p>
+                      {time(message.createdAt)}
+                    </time>
+                  </p>
+                )}
                 <p
-                  className={`whitespace-pre-wrap break-words text-ink ${dock ? "text-sm leading-snug" : "text-base"}`}
+                  className={`whitespace-pre-wrap break-words text-ink ${
+                    dock ? "text-xs leading-relaxed" : "text-sm leading-relaxed"
+                  }`}
                 >
                   {message.body}
                 </p>
               </div>
+
+              {canModerate && (
+                <details className="relative shrink-0 self-start">
+                  <summary
+                    aria-label={t.deleteLabel}
+                    className="flex h-6 w-6 cursor-pointer list-none items-center justify-center rounded-sm text-muted opacity-40 transition-opacity hover:bg-surface-hover hover:text-ink group-hover:opacity-100 focus-visible:opacity-100"
+                  >
+                    <span aria-hidden="true" className="text-xs leading-none">
+                      ⋯
+                    </span>
+                  </summary>
+                  <div className="absolute right-0 top-full z-20 mt-1 flex min-w-32 flex-col rounded-sm border border-line bg-bg p-1 shadow-md">
+                    <button
+                      type="button"
+                      onClick={() => void remove(message.id)}
+                      aria-label={t.deleteLabel}
+                      className="flex min-h-8 w-full cursor-pointer items-center rounded-sm px-2.5 text-left text-xs text-ink hover:bg-surface-hover hover:text-danger"
+                    >
+                      {t.deleteMessage}
+                    </button>
+                    {isAdmin && !mine && (
+                      <button
+                        type="button"
+                        onClick={() => void ban(message.userId)}
+                        aria-label={`${t.banLabel}: ${message.nickname}`}
+                        className="flex min-h-8 w-full cursor-pointer items-center rounded-sm px-2.5 text-left text-xs text-danger hover:bg-surface-hover"
+                      >
+                        {t.ban}
+                      </button>
+                    )}
+                  </div>
+                </details>
+              )}
             </li>
           );
           return [separator, item];
@@ -329,13 +374,13 @@ export function ChatView({
       </ol>
 
       {notice && (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-xs text-muted">
           {notice}
         </p>
       )}
 
       {banned ? (
-        <p role="alert" className="rounded-md border border-line bg-surface p-4 text-ink">
+        <p role="alert" className="rounded-md border border-line bg-surface p-3 text-sm text-ink">
           {t.banned}
         </p>
       ) : (
@@ -351,31 +396,31 @@ export function ChatView({
             maxLength={MAX_LENGTH}
             placeholder={t.placeholder}
             rows={dock ? 1 : 2}
-            className={dock ? "min-h-10! resize-none py-2 text-sm" : "min-h-16"}
+            className={dock ? "min-h-9! resize-none py-1.5 text-xs" : "min-h-14 resize-none"}
             invalid={error !== null}
             aria-describedby="chat-hint"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p id="chat-hint" className={dock ? "sr-only" : "text-sm text-muted"}>
+            <p id="chat-hint" className={dock ? "sr-only" : "text-xs text-muted tabular-nums"}>
               {t.hint}{" "}
               {t.counter.replace("{n}", String(text.length)).replace("{max}", String(MAX_LENGTH))}
             </p>
             {dock && (
-              <span aria-hidden="true" className="text-xs text-muted">
+              <span aria-hidden="true" className="text-[11px] text-muted tabular-nums">
                 {t.counter.replace("{n}", String(text.length)).replace("{max}", String(MAX_LENGTH))}
               </span>
             )}
             <Button
               type="submit"
+              size={dock ? "sm" : "md"}
               loading={sending}
               disabled={text.trim().length === 0}
-              className={dock ? "min-h-9 px-4 text-sm" : undefined}
             >
               {t.send}
             </Button>
           </div>
           {error && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-xs text-danger">
               {error}
             </p>
           )}

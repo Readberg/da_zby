@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { cx } from "@/lib/cx";
 
-const sizes = { xs: 28, sm: 40, md: 64, lg: 128 } as const;
+const sizes = { xs: 24, sm: 32, md: 48, lg: 72 } as const;
 
-/** Round user photo; falls back to the first letter of the name on the accent colour. */
+/** Round user photo; falls back to a neutral initial badge when no image is set. */
 export function Avatar({
   src,
   name,
@@ -36,9 +36,9 @@ export function Avatar({
       aria-hidden="true"
       className={cx(
         box,
-        "flex items-center justify-center bg-accent font-display font-bold uppercase text-black",
+        "flex items-center justify-center bg-surface-hover font-sans font-semibold uppercase text-muted",
       )}
-      style={{ width: px, height: px, fontSize: px / 2 }}
+      style={{ width: px, height: px, fontSize: Math.max(11, Math.round(px * 0.42)) }}
     >
       {name.trim().charAt(0) || "?"}
     </span>

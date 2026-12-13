@@ -69,9 +69,9 @@ describe("UpcomingMatches", () => {
 });
 
 describe("AdSpace", () => {
-  it("says an ad could be here and leads to the contacts in the footer", () => {
+  it("shows the partnership block and leads to the contacts in the footer", () => {
     render(<AdSpace />);
-    expect(screen.getByRole("heading", { name: "Здесь могла быть ваша реклама" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Сотрудничество" })).toBeVisible();
     expect(screen.getByText("Партнёры")).toBeVisible();
     expect(screen.getByRole("link", { name: "Связаться" })).toHaveAttribute("href", "#contacts");
   });
