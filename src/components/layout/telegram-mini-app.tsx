@@ -90,9 +90,12 @@ export function TelegramMiniApp({
         webApp.ready();
         webApp.expand();
         // The colour of the page, read from the theme (Telegram wants a "#rrggbb" string).
-        const color = getComputedStyle(document.documentElement)
+        const raw = getComputedStyle(document.documentElement)
           .getPropertyValue("--color-bg")
           .trim();
+        const color = /^#[0-9a-f]{3}$/i.test(raw)
+          ? `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`
+          : raw;
         if (color) {
           webApp.setHeaderColor?.(color);
           webApp.setBackgroundColor?.(color);
