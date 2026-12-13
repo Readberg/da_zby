@@ -54,8 +54,8 @@ test.describe("inside Telegram", () => {
       expect.arrayContaining([
         ["ready"],
         ["expand"],
-        ["setHeaderColor", "#090909"],
-        ["setBackgroundColor", "#090909"],
+        ["setHeaderColor", "#111111"],
+        ["setBackgroundColor", "#111111"],
       ]),
     );
     // The stand-in's data is not signed by Telegram: the server must refuse it (401, or 503 when
