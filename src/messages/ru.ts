@@ -1089,6 +1089,7 @@ export const ru = {
         restart: "Сначала",
         speed: "Скорость",
         boardLabel: "ДА ЗАБЕЙ",
+        goalBanner: "ГОЛ!",
       },
       events: {
         injury: "{p} получил травму.",

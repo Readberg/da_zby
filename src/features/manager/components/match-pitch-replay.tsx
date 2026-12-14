@@ -27,6 +27,7 @@ type ReplayLabels = {
   restart: string;
   speed: string;
   boardLabel: string;
+  goalBanner?: string;
   minute: string;
 };
 
@@ -539,45 +540,118 @@ export function MatchPitchReplay({
             );
           })}
 
-          {/* Ball with subtle aerial lift & ground shadow on passes/shots */}
+          {/* Classic pentagonal soccer ball with spin/curl during flight & ground shadow */}
           {(() => {
-            const inFlight = !f1.reset && Math.hypot(f1.bx - f0.bx, f1.by - f0.by) > 9;
+            const dxBall = f1.reset ? 0 : f1.bx - f0.bx;
+            const dyBall = f1.reset ? 0 : f1.by - f0.by;
+            const moveDist = Math.hypot(dxBall, dyBall);
+            const inFlight = moveDist > 8;
             const arc = inFlight ? Math.sin(t * Math.PI) : 0;
             const scale = 1 + arc * 0.35;
+            const spinDir = dxBall >= 0 ? 1 : -1;
+            const spinDeg = moveDist > 1.2 ? spinDir * (idx0 * 110 + t * moveDist * 16) : idx0 * 35;
+            const r = 2.0;
+            const clipId = `ball-clip-${matchId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
             return (
               <g transform={`translate(${px(bx)}, ${py(by)})`}>
+                <defs>
+                  <clipPath id={clipId}>
+                    <circle cx={0} cy={0} r={r} />
+                  </clipPath>
+                </defs>
+                {/* Ground shadow */}
                 <ellipse
-                  cx={arc * 0.6}
-                  cy={0.9 + arc * 1.4}
-                  rx={1.45}
-                  ry={0.95}
+                  cx={arc * 0.7}
+                  cy={1.1 + arc * 1.5}
+                  rx={1.75}
+                  ry={1.05}
                   fill="var(--color-black)"
-                  fillOpacity={0.3 - arc * 0.1}
+                  fillOpacity={0.32 - arc * 0.12}
                 />
+                {/* Goal highlight ring in net */}
                 {latestEvent?.t === "goal" && (
                   <circle
-                    r={3.6}
+                    r={4.2}
                     fill="none"
                     stroke="var(--color-accent)"
-                    strokeWidth="0.9"
+                    strokeWidth="0.95"
                     strokeOpacity="0.95"
                   />
                 )}
+                {/* Soccer ball sphere + rotating pentagonal panel pattern */}
                 <g
-                  transform={`translate(0, ${(-arc * 1.2).toFixed(2)}) scale(${scale.toFixed(2)})`}
+                  transform={`translate(0, ${(-arc * 1.35).toFixed(2)}) scale(${scale.toFixed(2)})`}
                 >
                   <circle
-                    r={1.55}
+                    r={r}
                     fill="var(--color-white)"
                     stroke="var(--color-black)"
-                    strokeWidth="0.5"
+                    strokeWidth="0.35"
                   />
-                  <circle r={0.55} fill="var(--color-black)" />
+                  <g clipPath={`url(#${clipId})`}>
+                    <g transform={`rotate(${spinDeg.toFixed(1)})`}>
+                      {/* Center black pentagon */}
+                      <polygon
+                        points="0,-0.8 0.76,-0.25 0.47,0.65 -0.47,0.65 -0.76,-0.25"
+                        fill="var(--color-black)"
+                      />
+                      {/* Seam lines radiating to outer panels */}
+                      <g stroke="var(--color-black)" strokeWidth="0.22" strokeOpacity="0.78">
+                        <line x1="0" y1="-0.8" x2="0" y2="-1.6" />
+                        <line x1="0.76" y1="-0.25" x2="1.52" y2="-0.5" />
+                        <line x1="0.47" y1="0.65" x2="0.94" y2="1.29" />
+                        <line x1="-0.47" y1="0.65" x2="-0.94" y2="1.29" />
+                        <line x1="-0.76" y1="-0.25" x2="-1.52" y2="-0.5" />
+                      </g>
+                      {/* Five outer edge pentagon patches */}
+                      <circle cx="0" cy="-2.0" r="0.64" fill="var(--color-black)" />
+                      <circle cx="1.9" cy="-0.62" r="0.64" fill="var(--color-black)" />
+                      <circle cx="1.18" cy="1.62" r="0.64" fill="var(--color-black)" />
+                      <circle cx="-1.18" cy="1.62" r="0.64" fill="var(--color-black)" />
+                      <circle cx="-1.9" cy="-0.62" r="0.64" fill="var(--color-black)" />
+                    </g>
+                  </g>
+                  {/* Crisp outer rim */}
+                  <circle
+                    r={r}
+                    fill="none"
+                    stroke="var(--color-black)"
+                    strokeWidth="0.32"
+                    strokeOpacity="0.85"
+                  />
                 </g>
               </g>
             );
           })()}
         </svg>
+
+        {/* Crisp broadcast GOAL! overlay banner on goal frames */}
+        {latestEvent?.t === "goal" && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3 sm:top-4"
+          >
+            <div className="flex items-center gap-2.5 rounded-md border border-accent bg-bg/92 px-4 py-1.5 shadow-lg">
+              <span className="font-display text-lg font-extrabold tracking-wider text-accent sm:text-xl">
+                {labels.goalBanner ?? "ГОЛ!"}
+              </span>
+              <span className="h-4 w-px bg-line" aria-hidden="true" />
+              <div className="flex flex-col leading-tight">
+                <span className="text-xs font-semibold text-ink sm:text-sm">
+                  {latestEvent.p ?? (latestEvent.s === "away" ? away.name : home.name)}
+                  <span className="ml-1.5 text-accent tabular-nums">
+                    {labels.minute.replace("{m}", String(latestEvent.m))}
+                  </span>
+                </span>
+                <span className="text-[11px] text-muted">
+                  {latestEvent.s === "away" ? away.name : home.name}
+                  {latestEvent.a ? ` · ${latestEvent.a}` : ""}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Live event commentary bar */}

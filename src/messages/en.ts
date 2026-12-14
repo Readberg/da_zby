@@ -808,6 +808,7 @@ export const en: MessagesShape<typeof ru> = {
         restart: "Restart",
         speed: "Speed",
         boardLabel: "DA ZABEY",
+        goalBanner: "GOAL!",
       },
       events: {
         injury: "{p} is injured.",
