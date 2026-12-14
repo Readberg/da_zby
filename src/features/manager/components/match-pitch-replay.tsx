@@ -60,6 +60,143 @@ function lerp(a: number, b: number, t: number): number {
 }
 
 /**
+ * Minimal top-down animated footballer sprite:
+ * - Ground shadow, alternating running boots proportional to movement speed,
+ *   directional shoulders/jersey, GK gloves (#1), subtle possession ring, and upright jersey number.
+ */
+function PlayerSprite({
+  x,
+  y,
+  vx,
+  vy,
+  ballX,
+  ballY,
+  num,
+  title,
+  fill,
+  stroke,
+  ink,
+  phase,
+  isGk,
+  hasBall,
+}: {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ballX: number;
+  ballY: number;
+  num: number;
+  title: string;
+  fill: string;
+  stroke: string;
+  ink: string;
+  phase: number;
+  isGk: boolean;
+  hasBall: boolean;
+}) {
+  const speed = Math.hypot(vx, vy);
+  const moving = speed > 0.65;
+  const angleDeg = moving
+    ? (Math.atan2(vy, vx) * 180) / Math.PI
+    : (Math.atan2(ballY - y, ballX - x) * 180) / Math.PI;
+  const stride = moving ? Math.sin(phase) * Math.min(1.35, 0.55 + speed * 0.08) : 0;
+  const armSwing = -stride * 0.55;
+
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <title>{title}</title>
+      {/* Ground shadow */}
+      <ellipse cx={0} cy={1.05} rx={2.5} ry={1.7} fill="var(--color-black)" fillOpacity="0.26" />
+      {/* Active ball-carrier ring */}
+      {hasBall && (
+        <circle
+          r={4.0}
+          fill="none"
+          stroke="var(--color-accent)"
+          strokeWidth="0.45"
+          strokeOpacity="0.85"
+        />
+      )}
+      {/* Oriented animated body (facing +X) */}
+      <g transform={`rotate(${angleDeg.toFixed(1)})`}>
+        {/* Running legs / boots */}
+        <ellipse cx={stride} cy={-1.15} rx={1.1} ry={0.55} fill="var(--color-black)" />
+        <ellipse cx={-stride} cy={1.15} rx={1.1} ry={0.55} fill="var(--color-black)" />
+        {/* Arms or goalkeeper gloves */}
+        {isGk ? (
+          <>
+            <circle
+              cx={1.25}
+              cy={-2.35}
+              r={0.72}
+              fill="var(--color-white)"
+              stroke="var(--color-black)"
+              strokeWidth="0.3"
+            />
+            <circle
+              cx={1.25}
+              cy={2.35}
+              r={0.72}
+              fill="var(--color-white)"
+              stroke="var(--color-black)"
+              strokeWidth="0.3"
+            />
+          </>
+        ) : (
+          <>
+            <ellipse
+              cx={armSwing}
+              cy={-2.2}
+              rx={0.75}
+              ry={0.5}
+              fill={fill}
+              stroke={stroke}
+              strokeWidth="0.35"
+            />
+            <ellipse
+              cx={-armSwing}
+              cy={2.2}
+              rx={0.75}
+              ry={0.5}
+              fill={fill}
+              stroke={stroke}
+              strokeWidth="0.35"
+            />
+          </>
+        )}
+        {/* Shoulders & jersey torso */}
+        <rect
+          x={-1.7}
+          y={-2.35}
+          width={3.2}
+          height={4.7}
+          rx={1.35}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="0.55"
+        />
+        {/* Head facing direction of play */}
+        <circle
+          cx={1.35}
+          cy={0}
+          r={0.95}
+          fill="var(--color-black)"
+          fillOpacity="0.85"
+          stroke="var(--color-white)"
+          strokeWidth="0.25"
+          strokeOpacity="0.45"
+        />
+      </g>
+      {/* Always-upright jersey number */}
+      <text y="0.9" textAnchor="middle" fontSize="2.35" fontWeight="800" fill={ink}>
+        {num}
+      </text>
+    </g>
+  );
+}
+
+/**
  * Interactive 2D match broadcast pitch (120×90m):
  * - Alternating vertical green turf stripes & yellow perimeter boards (per brand reference)
  * - 22 player circles with jersey numbers 1–11 in club colors with smooth 60fps movement
@@ -342,66 +479,104 @@ export function MatchPitchReplay({
             />
           )}
 
-          {/* Home players (11 circles with jersey numbers) */}
+          {/* Home players (11 animated top-down footballers) */}
           {f0.home.map((p0, i) => {
             if (p0.off) return null;
             const p1 = f1.home[i] ?? p0;
-            const cxPos = px(lerp(p0.x, p1.x, t));
-            const cyPos = py(lerp(p0.y, p1.y, t));
+            const curX = lerp(p0.x, p1.x, t);
+            const curY = lerp(p0.y, p1.y, t);
             const meta = replay.homePlayers[i];
+            const isGk = meta ? meta.position === "GK" : p0.num === 1;
+            const hasBall = f0.poss === "home" && Math.hypot(curX - bx, curY - by) < 3.6;
             return (
-              <g key={`h-${p0.num}`} transform={`translate(${cxPos}, ${cyPos})`}>
-                <title>{meta ? `#${p0.num} ${meta.name}` : `#${p0.num}`}</title>
-                <circle
-                  r={2.9}
-                  fill={home.primaryColor}
-                  stroke={home.secondaryColor}
-                  strokeWidth="0.7"
-                />
-                <text y="1.05" textAnchor="middle" fontSize="2.8" fontWeight="700" fill={homeInk}>
-                  {p0.num}
-                </text>
-              </g>
+              <PlayerSprite
+                key={`h-${p0.num}`}
+                x={px(curX)}
+                y={py(curY)}
+                vx={f1.reset ? 0 : p1.x - p0.x}
+                vy={f1.reset ? 0 : p1.y - p0.y}
+                ballX={px(bx)}
+                ballY={py(by)}
+                num={p0.num}
+                title={meta ? `#${p0.num} ${meta.name}` : `#${p0.num}`}
+                fill={home.primaryColor}
+                stroke={home.secondaryColor}
+                ink={homeInk}
+                phase={safePos * 7.5 + p0.num * 1.3}
+                isGk={isGk}
+                hasBall={hasBall}
+              />
             );
           })}
 
-          {/* Away players (11 circles with jersey numbers) */}
+          {/* Away players (11 animated top-down footballers) */}
           {f0.away.map((p0, i) => {
             if (p0.off) return null;
             const p1 = f1.away[i] ?? p0;
-            const cxPos = px(lerp(p0.x, p1.x, t));
-            const cyPos = py(lerp(p0.y, p1.y, t));
+            const curX = lerp(p0.x, p1.x, t);
+            const curY = lerp(p0.y, p1.y, t);
             const meta = replay.awayPlayers[i];
+            const isGk = meta ? meta.position === "GK" : p0.num === 1;
+            const hasBall = f0.poss === "away" && Math.hypot(curX - bx, curY - by) < 3.6;
             return (
-              <g key={`a-${p0.num}`} transform={`translate(${cxPos}, ${cyPos})`}>
-                <title>{meta ? `#${p0.num} ${meta.name}` : `#${p0.num}`}</title>
-                <circle r={2.9} fill={awayFill} stroke={awayStroke} strokeWidth="0.7" />
-                <text y="1.05" textAnchor="middle" fontSize="2.8" fontWeight="700" fill={awayInk}>
-                  {p0.num}
-                </text>
-              </g>
+              <PlayerSprite
+                key={`a-${p0.num}`}
+                x={px(curX)}
+                y={py(curY)}
+                vx={f1.reset ? 0 : p1.x - p0.x}
+                vy={f1.reset ? 0 : p1.y - p0.y}
+                ballX={px(bx)}
+                ballY={py(by)}
+                num={p0.num}
+                title={meta ? `#${p0.num} ${meta.name}` : `#${p0.num}`}
+                fill={awayFill}
+                stroke={awayStroke}
+                ink={awayInk}
+                phase={safePos * 7.5 + p0.num * 1.7 + 2.1}
+                isGk={isGk}
+                hasBall={hasBall}
+              />
             );
           })}
 
-          {/* Ball */}
-          <g transform={`translate(${px(bx)}, ${py(by)})`}>
-            {latestEvent?.t === "goal" && (
-              <circle
-                r={3.6}
-                fill="none"
-                stroke="var(--color-accent)"
-                strokeWidth="0.9"
-                strokeOpacity="0.95"
-              />
-            )}
-            <circle
-              r={1.6}
-              fill="var(--color-white)"
-              stroke="var(--color-black)"
-              strokeWidth="0.5"
-            />
-            <circle r={0.55} fill="var(--color-black)" />
-          </g>
+          {/* Ball with subtle aerial lift & ground shadow on passes/shots */}
+          {(() => {
+            const inFlight = !f1.reset && Math.hypot(f1.bx - f0.bx, f1.by - f0.by) > 9;
+            const arc = inFlight ? Math.sin(t * Math.PI) : 0;
+            const scale = 1 + arc * 0.35;
+            return (
+              <g transform={`translate(${px(bx)}, ${py(by)})`}>
+                <ellipse
+                  cx={arc * 0.6}
+                  cy={0.9 + arc * 1.4}
+                  rx={1.45}
+                  ry={0.95}
+                  fill="var(--color-black)"
+                  fillOpacity={0.3 - arc * 0.1}
+                />
+                {latestEvent?.t === "goal" && (
+                  <circle
+                    r={3.6}
+                    fill="none"
+                    stroke="var(--color-accent)"
+                    strokeWidth="0.9"
+                    strokeOpacity="0.95"
+                  />
+                )}
+                <g
+                  transform={`translate(0, ${(-arc * 1.2).toFixed(2)}) scale(${scale.toFixed(2)})`}
+                >
+                  <circle
+                    r={1.55}
+                    fill="var(--color-white)"
+                    stroke="var(--color-black)"
+                    strokeWidth="0.5"
+                  />
+                  <circle r={0.55} fill="var(--color-black)" />
+                </g>
+              </g>
+            );
+          })()}
         </svg>
       </div>
 
