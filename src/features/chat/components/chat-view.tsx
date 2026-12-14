@@ -236,11 +236,17 @@ export function ChatView({
   const GROUP_GAP_MS = 5 * 60_000;
 
   return (
-    <div className={dock ? "flex h-full min-h-0 flex-col gap-2" : "flex flex-col gap-3"}>
-      <p className="flex items-center gap-2 text-xs text-muted" role="status">
-        <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${statusDot}`} />
-        {statusText}
-      </p>
+    <div
+      className={
+        dock ? "flex h-full min-h-0 flex-col gap-2" : "flex h-full min-h-0 flex-1 flex-col gap-2.5"
+      }
+    >
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-xs text-muted" role="status">
+          <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${statusDot}`} />
+          <span>{statusText}</span>
+        </p>
+      </div>
 
       <ol
         ref={listRef}
@@ -249,7 +255,7 @@ export function ChatView({
         className={
           dock
             ? "flex min-h-0 flex-1 flex-col overflow-y-auto rounded-sm border border-line bg-bg px-2 py-2"
-            : "flex h-[62vh] min-h-72 flex-col overflow-y-auto rounded-md border border-line bg-surface px-3 py-3 sm:px-4"
+            : "flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md border border-line bg-surface px-3 py-2.5 sm:px-4"
         }
       >
         {messages.length === 0 && <li className="m-auto text-sm text-muted">{t.empty}</li>}
@@ -384,7 +390,7 @@ export function ChatView({
           {t.banned}
         </p>
       ) : (
-        <form onSubmit={send} className="flex flex-col gap-2">
+        <form onSubmit={send} className="flex shrink-0 flex-col gap-2">
           <label htmlFor="chat-input" className="sr-only">
             {t.inputLabel}
           </label>

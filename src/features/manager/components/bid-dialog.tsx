@@ -29,14 +29,22 @@ export function BidDialog({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)} disabled={disabled}>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+      >
         {t.auction.bid}
       </Button>
       {open && (
         <Modal label={playerName} closeLabel={t.playerModal.close} onClose={() => setOpen(false)}>
           <div className="flex flex-col gap-4 pr-10">
-            <h3 className="text-h3">{playerName}</h3>
-            <p className="text-sm text-muted">{t.auction.minBid.replace("{n}", minBidText)}</p>
+            <h3 className="text-h3 font-semibold text-ink">{playerName}</h3>
+            <p className="text-sm text-muted tabular-nums">
+              {t.auction.minBid.replace("{n}", minBidText)}
+            </p>
             <BidForm t={t} auctionId={auctionId} minBid={minBid} disabled={disabled} />
           </div>
         </Modal>

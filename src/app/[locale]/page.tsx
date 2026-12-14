@@ -42,16 +42,12 @@ function Videos() {
   );
 }
 
-/** Signed-in visitors: personal football hub with rating, club status, next tour, leaders, videos, and partnership. */
+/** Signed-in visitors: personal football hub driven by active tour, club status, leaders, videos, and partnership. */
 function MemberHome({ user }: { user: CurrentUser }) {
   const t = getMessages();
   return (
-    <Container className="flex flex-col gap-8 py-6 sm:gap-10 sm:py-8">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-h1 font-bold text-ink">
-          {user.nickname ? `${t.home.hubTitle} · ${user.nickname}` : t.home.hubTitle}
-        </h1>
-      </header>
+    <Container className="flex flex-col gap-7 py-5 sm:gap-9 sm:py-7">
+      <h1 className="sr-only">{t.home.hubTitle}</h1>
 
       <Suspense
         fallback={
@@ -65,12 +61,9 @@ function MemberHome({ user }: { user: CurrentUser }) {
       </Suspense>
 
       <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr] lg:items-start">
-        <section aria-labelledby="next-tour-title" className="flex flex-col gap-3">
-          <h2 id="next-tour-title" className="text-h3 font-semibold text-ink">
-            {t.home.memberTitle}
-          </h2>
+        <section aria-labelledby="next-tour-title" className="min-w-0">
           <Suspense fallback={<Skeleton className="h-56 w-full rounded-md" />}>
-            <NextTour showAction />
+            <NextTour showAction showSectionHeading />
           </Suspense>
         </section>
         <Leaders />

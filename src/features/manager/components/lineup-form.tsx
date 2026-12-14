@@ -27,18 +27,24 @@ import {
 import type { LineupView, PlayerSummary } from "@/server/api/v1/schemas/manager";
 import { isInjuredNow } from "../injuries";
 import { Countdown } from "./countdown";
+import { HelpHint } from "./help-hint";
 import { useManager } from "./manager-provider";
 import { PlayerLink } from "./player-link";
 import { usePlayerDrag, type DropTarget } from "./use-player-drag";
 
 const GROUPS: Position[] = ["GK", "DEF", "MID", "FWD"];
 
-function Chip({
+type KitColors = { primary: string; secondary: string };
+
+function PitchMarker({
   player,
   summary,
   selected,
   dragging,
   disabled,
+  validTarget,
+  invalidTarget,
+  kitColors,
   onSelect,
   onPointerDown,
   onPointerMove,
@@ -49,6 +55,91 @@ function Chip({
   selected: boolean;
   dragging: boolean;
   disabled: boolean;
+  validTarget: boolean;
+  invalidTarget: boolean;
+  kitColors?: KitColors;
+  onSelect: () => void;
+  onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerMove: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLButtonElement>) => void;
+}) {
+  const { t } = useManager();
+  const isGk = summary.position === "GK";
+  return (
+    <div
+      data-chip-player={player.id}
+      className={cx(
+        "flex w-[4.5rem] flex-col items-center gap-0.5 sm:w-20",
+        dragging && "opacity-30",
+        invalidTarget && "opacity-45",
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${summary.firstName} ${summary.lastName}, ${t.positions[summary.position]}, ${player.real.toFixed(1)}`}
+        disabled={disabled && !selected}
+        onClick={onSelect}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        style={{
+          touchAction: disabled ? "auto" : "none",
+          borderColor: selected
+            ? undefined
+            : player.injured
+              ? undefined
+              : kitColors && !isGk
+                ? kitColors.primary
+                : undefined,
+        }}
+        className={cx(
+          "flex h-10 w-10 select-none items-center justify-center rounded-full border-2 bg-bg/95 text-sm font-bold text-ink tabular-nums transition-colors sm:h-11 sm:w-11",
+          selected
+            ? "border-accent bg-accent text-black ring-2 ring-accent/40"
+            : validTarget
+              ? "border-accent text-accent ring-2 ring-accent/35"
+              : "border-ink/40 hover:border-accent",
+          player.injured && "border-danger text-danger",
+          disabled ? "cursor-default" : "cursor-grab active:cursor-grabbing",
+        )}
+      >
+        {player.real.toFixed(0)}
+      </button>
+      <PlayerLink
+        id={summary.id}
+        name={`${summary.firstName} ${summary.lastName}`}
+        className="max-w-full truncate rounded-sm bg-bg/85 px-1.5 py-0.5 text-center text-[11px] font-medium leading-tight text-ink"
+      >
+        {summary.lastName}
+      </PlayerLink>
+    </div>
+  );
+}
+
+function BenchRow({
+  player,
+  summary,
+  selected,
+  dragging,
+  disabled,
+  validTarget,
+  invalidTarget,
+  injuredNote,
+  onSelect,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+}: {
+  player: PitchPlayer;
+  summary: PlayerSummary;
+  selected: boolean;
+  dragging: boolean;
+  disabled: boolean;
+  validTarget: boolean;
+  invalidTarget: boolean;
+  injuredNote?: string;
   onSelect: () => void;
   onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement>) => void;
@@ -58,7 +149,16 @@ function Chip({
   return (
     <div
       data-chip-player={player.id}
-      className={cx("flex w-20 flex-col items-center gap-1", dragging && "opacity-30")}
+      className={cx(
+        "flex items-center gap-2.5 rounded-sm border px-2.5 py-1.5 transition-colors",
+        selected
+          ? "border-accent bg-accent/10"
+          : validTarget
+            ? "border-accent/60 bg-accent/5"
+            : "border-line/70 bg-surface hover:bg-surface-hover/60",
+        dragging && "opacity-30",
+        invalidTarget && "opacity-45",
+      )}
     >
       <button
         type="button"
@@ -72,21 +172,38 @@ function Chip({
         onPointerCancel={onPointerUp}
         style={{ touchAction: disabled ? "auto" : "none" }}
         className={cx(
-          "flex h-12 w-12 select-none items-center justify-center rounded-full border-2 bg-bg font-display text-lg transition-colors",
-          selected ? "border-accent text-accent" : "border-line hover:border-muted",
-          player.injured && "border-danger text-danger",
+          "flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-full border text-xs font-bold tabular-nums transition-colors",
+          selected
+            ? "border-accent bg-accent text-black"
+            : player.injured
+              ? "border-danger bg-bg text-danger"
+              : "border-line bg-bg text-ink hover:border-accent",
           disabled ? "cursor-default" : "cursor-grab active:cursor-grabbing",
         )}
       >
         {player.real.toFixed(0)}
       </button>
-      <PlayerLink
-        id={summary.id}
-        name={`${summary.firstName} ${summary.lastName}`}
-        className="max-w-full truncate text-center text-xs"
+      <div className="min-w-0 flex-1">
+        <PlayerLink
+          id={summary.id}
+          name={`${summary.firstName} ${summary.lastName}`}
+          className="block truncate text-sm font-medium"
+        >
+          {summary.firstName} {summary.lastName}
+        </PlayerLink>
+        {player.injured && injuredNote && (
+          <p className="truncate text-[11px] text-danger">{injuredNote}</p>
+        )}
+      </div>
+      <span
+        className={cx(
+          "shrink-0 text-xs tabular-nums",
+          summary.fitness < 40 ? "font-semibold text-danger" : "text-muted",
+        )}
+        title={t.condition.fitness}
       >
-        {summary.lastName}
-      </PlayerLink>
+        {summary.fitness}%
+      </span>
     </div>
   );
 }
@@ -102,6 +219,7 @@ export function LineupForm({
   until,
   lockText = null,
   injuredNotes = {},
+  kitColors,
 }: {
   players: PlayerSummary[];
   lineup: LineupView;
@@ -109,6 +227,7 @@ export function LineupForm({
   /** When the lineup stops being accepted, already formatted for the user. */
   lockText?: string | null;
   injuredNotes?: Record<string, string>;
+  kitColors?: KitColors;
 }) {
   const { t } = useManager();
   const router = useRouter();
@@ -230,33 +349,30 @@ export function LineupForm({
     }
   }
 
-  const chip = (id: string) => {
-    const player = playerOf.get(id)!;
-    const summary = summaries.get(id)!;
-    return (
-      <Chip
-        key={id}
-        player={player}
-        summary={summary}
-        selected={selected === id}
-        dragging={drag?.id === id}
-        disabled={locked || Boolean(player.injured)}
-        onSelect={() => choose(id)}
-        onPointerDown={(event) => onPointerDown(event, id)}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-      />
-    );
-  };
-
   const dragged = drag ? summaries.get(drag.id) : null;
+  const activeSummary = active ? summaries.get(active) : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1 text-sm text-muted">
-        <p>{locked ? lines.locked : saved ? lines.chosen : lines.auto}</p>
+    <div className="flex flex-col gap-5">
+      {/* Status & deadline bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={cx(
+              "inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-medium",
+              locked
+                ? "border-line bg-surface-alt text-muted"
+                : saved
+                  ? "border-success/40 bg-success/15 text-success-ink"
+                  : "border-accent/40 bg-accent/10 text-accent",
+            )}
+          >
+            {locked ? lines.locked : saved ? lines.chosen : lines.auto}
+          </span>
+          <HelpHint faq="matches">{t.board.hint}</HelpHint>
+        </div>
         {!locked && lineup.lockAt && (
-          <p>
+          <p className="text-xs text-muted tabular-nums">
             {lines.lockIn}{" "}
             <Countdown
               to={lineup.lockAt}
@@ -268,7 +384,8 @@ export function LineupForm({
         )}
       </div>
 
-      <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
+      {/* Formation & mentality toolbar */}
+      <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <Label htmlFor="lineup-formation">{lines.formation}</Label>
           <Select
@@ -276,6 +393,7 @@ export function LineupForm({
             value={formation}
             disabled={locked}
             onChange={(event) => changeFormation(event.target.value as Formation)}
+            className="min-h-9"
           >
             {FORMATION_GROUPS.map((group) => (
               <optgroup
@@ -292,7 +410,10 @@ export function LineupForm({
           </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="lineup-mentality">{lines.mentality}</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="lineup-mentality">{lines.mentality}</Label>
+            <HelpHint faq="matches">{lines.mentalityHint}</HelpHint>
+          </div>
           <Select
             id="lineup-mentality"
             value={mentality}
@@ -301,6 +422,7 @@ export function LineupForm({
               setMentality(event.target.value as Mentality);
               setMessage(null);
             }}
+            className="min-h-9"
           >
             {MENTALITIES.map((value) => (
               <option key={value} value={value}>
@@ -308,55 +430,84 @@ export function LineupForm({
               </option>
             ))}
           </Select>
-          <p className="text-xs text-muted">{lines.mentalityHint}</p>
         </div>
       </div>
 
-      <p className="text-sm text-muted">{t.board.hint}</p>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr]">
+      {/* Tactical pitch + compact bench side-by-side */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
         <div
           role="group"
           aria-label={t.board.pitch}
-          className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-lg border border-line bg-surface-alt"
+          className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-md border border-pitch-border bg-pitch"
         >
           <svg
             viewBox="0 0 100 133"
             preserveAspectRatio="none"
             aria-hidden="true"
-            className="absolute inset-0 h-full w-full text-line"
+            className="absolute inset-0 h-full w-full text-pitch-line"
           >
-            <g fill="none" stroke="currentColor" strokeWidth="0.6">
-              <rect x="3" y="3" width="94" height="127" />
-              <line x1="3" y1="66.5" x2="97" y2="66.5" />
+            <g fill="none" stroke="currentColor" strokeWidth="0.65">
+              <rect x="4" y="4" width="92" height="125" />
+              <line x1="4" y1="66.5" x2="96" y2="66.5" />
               <circle cx="50" cy="66.5" r="11" />
-              <rect x="25" y="3" width="50" height="19" />
-              <rect x="25" y="111" width="50" height="19" />
-              <rect x="38" y="3" width="24" height="7" />
-              <rect x="38" y="123" width="24" height="7" />
+              <circle cx="50" cy="66.5" r="0.8" fill="currentColor" />
+              <rect x="24" y="4" width="52" height="18" />
+              <rect x="24" y="111" width="52" height="18" />
+              <rect x="37" y="4" width="26" height="6.5" />
+              <rect x="37" y="122.5" width="26" height="6.5" />
+              <circle cx="50" cy="15.5" r="0.6" fill="currentColor" />
+              <circle cx="50" cy="117.5" r="0.6" fill="currentColor" />
             </g>
           </svg>
           {slots.map((slot) => {
             const playerId = assignment[slot.id];
-            const target = Boolean(activePosition) && activePosition === slot.position;
+            const player = playerId ? playerOf.get(playerId) : undefined;
+            const summary = playerId ? summaries.get(playerId) : undefined;
+            const validTarget =
+              Boolean(activePosition) && activePosition === slot.position && active !== playerId;
+            const invalidTarget =
+              Boolean(activePosition) && activePosition !== slot.position && active !== playerId;
+
             return (
               <div
                 key={slot.id}
                 data-slot={slot.id}
                 style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
                 className={cx(
-                  "absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg p-1",
-                  target && "bg-accent/10 ring-1 ring-accent/60",
+                  "absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md p-1 transition-colors",
+                  validTarget && "bg-accent/15 ring-1 ring-accent/70",
                 )}
               >
-                {playerId && chip(playerId)}
+                {player && summary && (
+                  <PitchMarker
+                    player={player}
+                    summary={summary}
+                    selected={selected === player.id}
+                    dragging={drag?.id === player.id}
+                    disabled={locked || Boolean(player.injured)}
+                    validTarget={validTarget}
+                    invalidTarget={invalidTarget}
+                    kitColors={kitColors}
+                    onSelect={() => choose(player.id)}
+                    onPointerDown={(event) => onPointerDown(event, player.id)}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={onPointerUp}
+                  />
+                )}
               </div>
             );
           })}
         </div>
 
-        <div className="flex flex-col gap-4">
-          <h3 className="text-lg">{t.board.bench}</h3>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-h3 font-semibold text-ink">{t.board.bench}</h3>
+            {activeSummary && (
+              <span className="text-xs text-accent">
+                {activeSummary.lastName} ({t.positionShort[activeSummary.position]})
+              </span>
+            )}
+          </div>
           {GROUPS.map((position) => {
             const group = bench.filter((p) => p.position === position);
             if (group.length === 0) return null;
@@ -364,20 +515,39 @@ export function LineupForm({
               <section
                 key={position}
                 aria-label={t.positions[position]}
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-1.5"
               >
-                <p className="text-sm text-muted">{t.positionPlural[position]}</p>
-                <div className="flex flex-wrap gap-2">
-                  {group.map((player) => (
-                    <div key={player.id} className="flex flex-col items-center">
-                      {chip(player.id)}
-                      {player.injured && injuredNotes[player.id] && (
-                        <span className="max-w-24 text-center text-[11px] text-danger">
-                          {injuredNotes[player.id]}
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                <p className="text-xs font-medium text-muted">{t.positionPlural[position]}</p>
+                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  {group.map((player) => {
+                    const summary = summaries.get(player.id)!;
+                    const validTarget =
+                      Boolean(activePosition) &&
+                      activePosition === player.position &&
+                      active !== player.id &&
+                      !player.injured;
+                    const invalidTarget =
+                      Boolean(activePosition) &&
+                      activePosition !== player.position &&
+                      active !== player.id;
+                    return (
+                      <BenchRow
+                        key={player.id}
+                        player={player}
+                        summary={summary}
+                        selected={selected === player.id}
+                        dragging={drag?.id === player.id}
+                        disabled={locked || Boolean(player.injured)}
+                        validTarget={validTarget}
+                        invalidTarget={invalidTarget}
+                        injuredNote={injuredNotes[player.id]}
+                        onSelect={() => choose(player.id)}
+                        onPointerDown={(event) => onPointerDown(event, player.id)}
+                        onPointerMove={onPointerMove}
+                        onPointerUp={onPointerUp}
+                      />
+                    );
+                  })}
                 </div>
               </section>
             );
@@ -391,14 +561,16 @@ export function LineupForm({
           style={{ left: drag.x, top: drag.y }}
           className="pointer-events-none fixed z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
         >
-          <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-accent bg-bg font-display text-xl text-accent shadow-xl">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-accent bg-bg text-base font-bold text-accent tabular-nums shadow-xl">
             {dragged.real.toFixed(0)}
           </span>
-          <span className="rounded-sm bg-bg/90 px-1 text-xs">{dragged.lastName}</span>
+          <span className="rounded-sm bg-bg/95 px-1.5 py-0.5 text-xs font-medium text-ink">
+            {dragged.lastName}
+          </span>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <Button onClick={save} loading={saving} disabled={!complete || locked}>
           {saving ? lines.saving : saved ? lines.sendOther : lines.save}
         </Button>
@@ -414,7 +586,7 @@ export function LineupForm({
         {message && (
           <p
             role={message.failed ? "alert" : "status"}
-            className={message.failed ? "text-sm text-danger" : "text-sm"}
+            className={message.failed ? "text-sm text-danger" : "text-sm text-success-ink"}
           >
             {message.text}
           </p>

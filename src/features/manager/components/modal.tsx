@@ -14,11 +14,13 @@ export function Modal({
   label,
   closeLabel,
   onClose,
+  variant = "dialog",
   children,
 }: {
   label: string;
   closeLabel: string;
   onClose: () => void;
+  variant?: "dialog" | "drawer";
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -31,7 +33,7 @@ export function Modal({
     const before = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panel.current?.focus();
+    panel.current?.focus({ preventScroll: true });
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -60,13 +62,19 @@ export function Modal({
     return () => {
       document.removeEventListener("keydown", onKey, true);
       document.body.style.overflow = overflow;
-      before?.focus?.();
+      before?.focus?.({ preventScroll: true });
     };
   }, []);
 
+  const isDrawer = variant === "drawer";
+
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6"
+      className={
+        isDrawer
+          ? "fixed inset-0 z-50 flex justify-end bg-black/70"
+          : "fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6"
+      }
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -77,13 +85,17 @@ export function Modal({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-lg border border-line bg-bg p-5 shadow-2xl outline-none sm:max-w-2xl sm:rounded-lg sm:p-8"
+        className={
+          isDrawer
+            ? "relative h-full w-full overflow-y-auto border-l border-line bg-bg p-5 shadow-2xl outline-none sm:max-w-lg sm:p-6"
+            : "relative max-h-[92vh] w-full overflow-y-auto rounded-t-md border border-line bg-bg p-5 shadow-2xl outline-none sm:max-w-xl sm:rounded-md sm:p-6"
+        }
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-sm text-2xl leading-none text-muted transition-colors hover:bg-surface-hover hover:text-ink"
+          className="absolute right-3 top-3 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-sm text-xl leading-none text-muted transition-colors hover:bg-surface-hover hover:text-ink"
         >
           <span aria-hidden="true">×</span>
         </button>

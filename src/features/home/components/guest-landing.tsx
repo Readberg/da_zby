@@ -271,8 +271,7 @@ export function AdSpace() {
       className="flex flex-col justify-between gap-4 rounded-md border border-line bg-surface px-5 py-4 sm:flex-row sm:items-center"
     >
       <div className="min-w-0">
-        <p className="text-xs font-medium text-muted">{t.eyebrow}</p>
-        <h2 id="ad-title" className="mt-0.5 text-h3 font-semibold text-ink">
+        <h2 id="ad-title" className="text-h3 font-semibold text-ink">
           {t.title}
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted">{t.text}</p>

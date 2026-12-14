@@ -24,7 +24,7 @@ export function MatchTitle({ match, mineId }: { match: MatchSummary; mineId?: st
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {side(match.home)}
-      <span className="font-display text-lg text-accent">{score}</span>
+      <span className="text-base font-bold text-accent tabular-nums">{score}</span>
       {side(match.away)}
     </span>
   );
@@ -60,7 +60,7 @@ export function MatchRowTitle({ match, mineId }: { match: MatchSummary; mineId?:
   return (
     <span className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)] items-center gap-2">
       {side(match.home, "end")}
-      <span className="text-center font-display text-lg text-accent">{score}</span>
+      <span className="text-center text-sm font-bold text-accent tabular-nums">{score}</span>
       {side(match.away, "start")}
     </span>
   );

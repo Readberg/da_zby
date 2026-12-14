@@ -170,7 +170,7 @@ export function TelegramLogin({
         <p className="text-muted">{t.auth.codeIntro}</p>
         <p
           aria-label={`${t.auth.codeLabel}: ${attempt.code}`}
-          className="font-display text-h1 leading-none tracking-wide"
+          className="text-h1 font-bold leading-none tracking-wide tabular-nums text-accent"
         >
           {attempt.code}
         </p>

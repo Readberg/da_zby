@@ -23,6 +23,10 @@
   --color-danger: #f87171;
   /* Darker than Telegram's own blue so white text on it passes 4.5:1. */
   --color-telegram: #1a7aad;
+  /* Flat muted-green tactical pitch surface and markings for Football Manager lineup. */
+  --color-pitch: #172c1f;
+  --color-pitch-border: #2a4735;
+  --color-pitch-line: #2f553e;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -53,6 +57,9 @@
   --color-success-ink: var(--color-success-ink);
   --color-danger: var(--color-danger);
   --color-telegram: var(--color-telegram);
+  --color-pitch: var(--color-pitch);
+  --color-pitch-border: var(--color-pitch-border);
+  --color-pitch-line: var(--color-pitch-line);
 
   --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
   --font-display: var(--font-heading), "Arial Narrow", sans-serif;

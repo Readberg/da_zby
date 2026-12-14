@@ -105,7 +105,7 @@ export function SquadTable({ players }: { players: PlayerSummary[] }) {
             </TD>
             <TD title={t.positions[player.position]}>{t.positionShort[player.position]}</TD>
             <TD>{player.age}</TD>
-            <TD className="text-right font-display text-lg text-accent">{player.overall}</TD>
+            <TD className="text-right font-semibold text-accent tabular-nums">{player.overall}</TD>
             <TD className="text-right text-muted">{player.real.toFixed(1)}</TD>
             <TD className="text-right">
               <Condition value={player.form} />

@@ -14,15 +14,28 @@ export async function LeadersList() {
   if (pub.tournament) query.set("tournament", pub.tournament.slug);
   if (pub.season) query.set("season", pub.season.id);
 
+  const sparse = leaders.length <= 2;
+
   return (
-    <section aria-labelledby="leaders-title" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="leaders-title"
+      className={sparse ? "flex flex-col gap-2 self-start" : "flex flex-col gap-3"}
+    >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="leaders-title" className="text-h3 font-semibold text-ink">
-          {t.home.leadersTitle}
-        </h2>
+        <div className="min-w-0">
+          <h2 id="leaders-title" className="text-h3 font-semibold text-ink">
+            {t.home.leadersTitle}
+          </h2>
+          {pub.season && (
+            <p className="text-xs text-muted">
+              {pub.tournament?.name ? `${pub.tournament.name} · ` : ""}
+              {pub.season.name}
+            </p>
+          )}
+        </div>
         <Link
           href={`/rating?${query}`}
-          className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+          className="shrink-0 text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
         >
           {t.home.fullRating}
         </Link>
@@ -31,7 +44,7 @@ export async function LeadersList() {
         {leaders.map((row) => (
           <li
             key={row.userId}
-            className="flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-surface-hover/50"
+            className="flex items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-surface-hover/50"
           >
             <span
               className={`w-5 text-center text-xs font-semibold ${row.place === 1 ? "text-accent" : "text-muted"}`}

@@ -18,27 +18,32 @@ export function MarketView({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
-        <span>
-          {t.market.budget}:{" "}
-          <strong className={auctions.budget < 0 ? "text-danger" : "text-ink"}>
-            {money(auctions.budget)}
-          </strong>
-        </span>
-        <span>
-          {t.market.squad
-            .replace("{n}", String(auctions.squadSize))
-            .replace("{max}", String(auctions.squadMax))}
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm tabular-nums">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-muted">
+          <span>
+            {t.market.budget}:{" "}
+            <strong className={auctions.budget < 0 ? "text-danger" : "text-ink"}>
+              {money(auctions.budget)}
+            </strong>
+          </span>
+          <span>
+            {t.market.squad
+              .replace("{n}", String(auctions.squadSize))
+              .replace("{max}", String(auctions.squadMax))}
+          </span>
+        </div>
+        <p className="text-xs text-muted">{t.auction.settleNote}</p>
+      </div>
 
       {!auctions.open && (
-        <p role="status" className="rounded-lg border border-line bg-surface p-4 text-muted">
+        <p
+          role="status"
+          className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-muted"
+        >
           {t.auction.errors.closed}
         </p>
       )}
       {auctions.budget < 0 && <p className="text-sm text-danger">{t.money.debt}</p>}
-      <p className="text-sm text-muted">{t.auction.settleNote}</p>
 
       <LotList
         lots={pool}

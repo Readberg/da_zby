@@ -72,9 +72,9 @@ function Section({
   const lines = getMessages().manager.trade;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-display text-2xl uppercase">{title}</h2>
+      <h2 className="text-h3 font-semibold text-ink">{title}</h2>
       {trades.length === 0 ? (
-        <p className="text-muted">{lines.none}</p>
+        <p className="text-sm text-muted">{lines.none}</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {trades.map((trade) => (
@@ -94,7 +94,10 @@ export function TradesView({ trades, offsetMinutes }: { trades: Trades; offsetMi
   return (
     <div className="flex flex-col gap-6">
       {!trades.open && (
-        <p role="status" className="rounded-lg border border-line bg-surface p-4 text-muted">
+        <p
+          role="status"
+          className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-muted"
+        >
           {lines.closed}
         </p>
       )}

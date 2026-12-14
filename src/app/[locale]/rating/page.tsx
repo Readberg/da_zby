@@ -122,8 +122,11 @@ async function RatingContent({
               {expanded ? t.rating.hideNeighbours : t.rating.showNeighbours}
             </Link>
           )}
-          <p className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-muted">
-            <Link href={`/predictions?${toPredictions}`} className="underline">
+          <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
+            <Link
+              href={`/predictions?${toPredictions}`}
+              className="underline underline-offset-4 hover:text-ink"
+            >
               {t.rating.toPredictions}
             </Link>
             <span>{t.rating.cacheNote}</span>
@@ -138,7 +141,7 @@ export default async function RatingPage(props: PageProps<"/[locale]/rating">) {
   await initLocale(props.params);
   const t = getMessages();
   return (
-    <Container className="flex flex-col gap-4 py-5 sm:py-6">
+    <Container size="predictions" className="flex flex-col gap-4 py-5 sm:py-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-h1 font-bold text-ink">{t.rating.title}</h1>
         <PredictionsTabs />

@@ -56,28 +56,35 @@ export function ProfileView({
       )}
 
       {stats.length > 0 && (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line tabular-nums sm:grid-cols-4">
-          <div className="bg-surface px-4 py-3">
-            <dt className="text-xs text-muted">{t.publicProfile.stats.place}</dt>
-            <dd className="mt-0.5 text-xl font-bold text-accent">
-              {bestPlace ? `#${bestPlace}` : "—"}
-            </dd>
-          </div>
-          <div className="bg-surface px-4 py-3">
-            <dt className="text-xs text-muted">{t.publicProfile.stats.points}</dt>
-            <dd className="mt-0.5 text-xl font-bold text-ink">{totalPoints}</dd>
-          </div>
-          <div className="bg-surface px-4 py-3">
-            <dt className="text-xs text-muted">{t.publicProfile.stats.predictions}</dt>
-            <dd className="mt-0.5 text-xl font-bold text-ink">{totalPredictions}</dd>
-          </div>
-          <div className="bg-surface px-4 py-3">
-            <dt className="text-xs text-muted">{t.publicProfile.stats.winRate}</dt>
-            <dd className="mt-0.5 text-xl font-bold text-ink">
-              {overallWinRate === null ? "—" : `${String(overallWinRate).replace(".", ",")}%`}
-            </dd>
-          </div>
-        </dl>
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-medium text-muted">
+            {stats.length === 1
+              ? `${stats[0].tournamentName} · ${stats[0].seasonName}`
+              : `${stats[0].tournamentName} · ${stats.map((s) => s.seasonName).join(", ")}`}
+          </p>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line tabular-nums sm:grid-cols-4">
+            <div className="bg-surface px-4 py-3">
+              <dt className="text-xs text-muted">{t.publicProfile.stats.place}</dt>
+              <dd className="mt-0.5 text-xl font-bold text-accent">
+                {bestPlace ? `#${bestPlace}` : "—"}
+              </dd>
+            </div>
+            <div className="bg-surface px-4 py-3">
+              <dt className="text-xs text-muted">{t.publicProfile.stats.points}</dt>
+              <dd className="mt-0.5 text-xl font-bold text-ink">{totalPoints}</dd>
+            </div>
+            <div className="bg-surface px-4 py-3">
+              <dt className="text-xs text-muted">{t.publicProfile.stats.predictions}</dt>
+              <dd className="mt-0.5 text-xl font-bold text-ink">{totalPredictions}</dd>
+            </div>
+            <div className="bg-surface px-4 py-3">
+              <dt className="text-xs text-muted">{t.publicProfile.stats.winRate}</dt>
+              <dd className="mt-0.5 text-xl font-bold text-ink">
+                {overallWinRate === null ? "—" : `${String(overallWinRate).replace(".", ",")}%`}
+              </dd>
+            </div>
+          </dl>
+        </div>
       )}
 
       <section aria-labelledby="profile-stats-title" className="flex flex-col gap-3">

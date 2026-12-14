@@ -70,7 +70,7 @@ export function LeagueTable({ view }: { view: LeagueView }) {
               <TD className="hidden whitespace-nowrap sm:table-cell">
                 <FormBadges results={row.form} />
               </TD>
-              <TD className="text-right font-display text-lg text-accent">{row.points}</TD>
+              <TD className="text-right font-semibold text-accent tabular-nums">{row.points}</TD>
             </TR>
           ))}
         </TBody>

@@ -40,7 +40,7 @@ export function ClubLogo({
   return (
     <span
       aria-hidden="true"
-      className={cx(frame, "bg-surface font-display text-sm font-bold uppercase text-muted")}
+      className={cx(frame, "bg-surface font-sans text-xs font-semibold uppercase text-muted")}
       style={style}
     >
       {name.trim().charAt(0) || "?"}

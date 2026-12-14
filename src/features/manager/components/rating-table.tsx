@@ -75,7 +75,7 @@ export function RatingTable({ view, scope }: { view: Rating; scope: "all" | "lea
                 </TD>
                 <TD className="hidden text-right sm:table-cell">{row.leagueNumber ?? "—"}</TD>
                 <TD className="hidden text-right sm:table-cell">{row.eloPeak}</TD>
-                <TD className="text-right font-display text-lg text-accent">{row.elo}</TD>
+                <TD className="text-right font-semibold text-accent tabular-nums">{row.elo}</TD>
               </TR>
             ))}
           </TBody>

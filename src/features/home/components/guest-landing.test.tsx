@@ -72,7 +72,6 @@ describe("AdSpace", () => {
   it("shows the partnership block and leads to the contacts in the footer", () => {
     render(<AdSpace />);
     expect(screen.getByRole("heading", { name: "Сотрудничество" })).toBeVisible();
-    expect(screen.getByText("Партнёры")).toBeVisible();
     expect(screen.getByRole("link", { name: "Связаться" })).toHaveAttribute("href", "#contacts");
   });
 });

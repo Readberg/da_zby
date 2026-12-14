@@ -8,7 +8,7 @@ export const en: MessagesShape<typeof ru> = {
     name: "Da Zabey",
     skipToContent: "Skip to content",
     description:
-      "Da Zabey is a blog about Belarusian sports: fresh videos from the channel and a predictions tournament.",
+      "Da Zabey — a platform for Belarusian football fans. Predictions, football manager, videos and community chat.",
     homeLink: "Da Zabey — to the home page",
   },
   nav: {
@@ -99,18 +99,23 @@ export const en: MessagesShape<typeof ru> = {
   },
   home: {
     memberTitle: "Next round",
+    lastTourTitle: "Latest round",
+    seasonSummaryTitle: "Season summary",
     headline: "Football is more fun when you are in the game",
     headlineAccent: "when you are in the game",
     ctaUser: "Make a prediction",
     ctaTourResults: "Round results",
     ctaSeasonResults: "Season summary",
-    hubTitle: "My football",
-    myRating: "My rating",
+    hubTitle: "Home",
+    myRating: "Personal rating",
     myClub: "Football manager",
     noClubYet: "No club created yet",
     createClubCta: "Create club",
-    openManager: "Open manager",
+    openManager: "Manage club",
     openChat: "Open chat",
+    lineupSentStatus: "Lineup sent",
+    lineupAutoStatus: "Auto lineup",
+    noCurrentSeasonStats: "No predictions in the current season yet",
     soonTitle: "Starting soon",
     soonText: "The next round will appear here as soon as we add the matches. Check back later.",
     nextTour: "Next round · {n}",
@@ -246,7 +251,7 @@ export const en: MessagesShape<typeof ru> = {
       wins: "Wins",
       losses: "Losses",
       points: "Points",
-      winRate: "Win %",
+      winRate: "Hit rate",
       place: "Place",
       final: "final",
       legend:
@@ -366,11 +371,11 @@ export const en: MessagesShape<typeof ru> = {
     finance: {
       title: "Finances",
       lead: "The money of the club: income and wages of every round, prizes for the place in the season, purchases of players.",
-      squadNominal: "The squad is worth",
+      squadNominal: "Squad value",
       wage: "Wages a round",
       rules:
         "Every round: +20 $ base payment, +120 $ tickets for a home match, +60 $ for a win and +20 $ for a draw, minus wages (0.5% of the nominal values of the players). At the end of the season a prize for the place: 4000 $ for the first, 200 $ for the twentieth.",
-      columns: { date: "Date", reason: "For what", amount: "Amount", balance: "Balance" },
+      columns: { date: "Date", reason: "Operation", amount: "Amount", balance: "Balance" },
       reasons: {
         base: "Base payment",
         tickets: "Tickets",

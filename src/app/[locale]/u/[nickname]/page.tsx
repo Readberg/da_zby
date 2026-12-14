@@ -30,7 +30,7 @@ async function ProfileContent({
 export default async function PublicProfilePage(props: PageProps<"/[locale]/u/[nickname]">) {
   await initLocale(props.params);
   return (
-    <Container className="py-5 sm:py-8">
+    <Container size="profile" className="py-5 sm:py-8">
       <Suspense fallback={<Skeleton className="h-64 max-w-xl" />}>
         <ProfileContent params={props.params} />
       </Suspense>

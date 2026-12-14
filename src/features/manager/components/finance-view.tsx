@@ -17,28 +17,31 @@ export function FinanceView({
   const money = (n: number) => formatMoney(n, locale, t.money.format);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="text-sm uppercase tracking-widest text-muted">{t.money.budget}</p>
-          <p
-            className={`font-display text-4xl ${finance.budget < 0 ? "text-danger" : "text-accent"}`}
+    <div className="flex flex-col gap-5">
+      <dl className="grid gap-px overflow-hidden rounded-md border border-line bg-line tabular-nums sm:grid-cols-3">
+        <div className="bg-surface px-4 py-3">
+          <dt className="text-xs font-medium text-muted">{t.money.budget}</dt>
+          <dd
+            className={`mt-0.5 text-2xl font-bold ${finance.budget < 0 ? "text-danger" : "text-accent"}`}
           >
             {money(finance.budget)}
-          </p>
+          </dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="text-sm uppercase tracking-widest text-muted">{t.finance.squadNominal}</p>
-          <p className="font-display text-4xl">{money(finance.squadNominal)}</p>
+        <div className="bg-surface px-4 py-3">
+          <dt className="text-xs font-medium text-muted">{t.finance.squadNominal}</dt>
+          <dd className="mt-0.5 text-2xl font-bold text-ink">{money(finance.squadNominal)}</dd>
         </div>
-        <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="text-sm uppercase tracking-widest text-muted">{t.finance.wage}</p>
-          <p className="font-display text-4xl">{money(finance.wagePerRound)}</p>
+        <div className="bg-surface px-4 py-3">
+          <dt className="text-xs font-medium text-muted">{t.finance.wage}</dt>
+          <dd className="mt-0.5 text-2xl font-bold text-ink">{money(finance.wagePerRound)}</dd>
         </div>
-      </div>
+      </dl>
 
       {finance.budget < 0 && (
-        <p role="alert" className="rounded-lg border border-danger p-4 text-danger">
+        <p
+          role="alert"
+          className="rounded-md border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
           {t.money.debt}
         </p>
       )}

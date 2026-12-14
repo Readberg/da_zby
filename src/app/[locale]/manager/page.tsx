@@ -11,6 +11,7 @@ import { serverEnv } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { catchUpRounds } from "@/server/services/manager/catch-up";
 import { getMyClub, placeClubQuietly } from "@/server/services/manager/club";
+import { getLeagueView } from "@/server/services/manager/league";
 import { getMessages, initLocale, messagesFor } from "@/i18n/server";
 
 export async function generateMetadata({
@@ -36,17 +37,31 @@ async function ManagerContent() {
   after(catchUpRounds);
 
   if (view.club) {
-    const { data: sent } = await supabase
-      .from("mgr_lineups")
-      .select("updated_at")
-      .eq("club_id", view.club.id)
-      .maybeSingle();
+    const [{ data: sent }, leagueView] = await Promise.all([
+      supabase.from("mgr_lineups").select("updated_at").eq("club_id", view.club.id).maybeSingle(),
+      view.leagueNumber !== null
+        ? getLeagueView(supabase, user.id).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const myIdx = leagueView?.table.findIndex((row) => row.isMine) ?? -1;
+    const myRow = myIdx >= 0 && leagueView ? leagueView.table[myIdx] : null;
+    const standing = myRow
+      ? {
+          position: myIdx + 1,
+          total: leagueView!.table.length,
+          points: myRow.points,
+          played: myRow.played,
+          form: myRow.form,
+        }
+      : null;
+
     return (
       <ClubView
         view={view}
         offsetMinutes={offsetMinutes}
         userId={user.id}
         lineupSentAt={sent?.updated_at ?? null}
+        standing={standing}
       />
     );
   }

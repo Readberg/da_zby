@@ -9,6 +9,7 @@ import type { ManagerClubView } from "@/server/api/v1/schemas/manager";
 import { ClubBadge } from "./club-badge";
 import { ClubKit } from "./club-kit";
 import { Countdown } from "./countdown";
+import { FormBadges } from "./form-badges";
 import { FriendlyButton } from "./friendly-button";
 import { HelpHint } from "./help-hint";
 import { LogoUploader } from "./logo-uploader";
@@ -16,6 +17,14 @@ import { MatchTitle } from "./match-link";
 import { PlayerLink } from "./player-link";
 import { SendLineupButton } from "./send-lineup-button";
 import { SquadTable } from "./squad-table";
+
+export type ClubStandingSummary = {
+  position: number;
+  total: number;
+  points: number;
+  played: number;
+  form: ("W" | "D" | "L")[];
+};
 
 /** The preseason: no matches of the league, a friendly instead, and the end date. */
 function Preseason({ view, offsetMinutes }: { view: ManagerClubView; offsetMinutes: number }) {
@@ -81,6 +90,7 @@ function NextMatch({
   sentAt: string | null;
 }) {
   const t = getMessages().manager;
+  const homeMsg = getMessages().home;
   const match = view.nextMatch;
   if (!view.club) return null;
   if (view.leagueNumber === null) {
@@ -91,19 +101,34 @@ function NextMatch({
     );
   }
   const deadline = match ? lineupDeadline(match.kickoffAt).toISOString() : null;
+  const deadlinePassed = match ? kickoffPassed(deadline ?? match.kickoffAt) : false;
+
   return (
     <section
       aria-labelledby="next-match-title"
       className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3
-          id="next-match-title"
-          className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted"
-        >
-          {t.hub.nextMatch}
-          <HelpHint faq="matches">{t.scheduleNote}</HelpHint>
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3
+            id="next-match-title"
+            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted"
+          >
+            {t.hub.nextMatch}
+            <HelpHint faq="matches">{t.scheduleNote}</HelpHint>
+          </h3>
+          {match && (
+            <span
+              className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-[11px] font-medium ${
+                sentAt
+                  ? "border-success/40 bg-success/15 text-success-ink"
+                  : "border-accent/40 bg-accent/10 text-accent"
+              }`}
+            >
+              {sentAt ? homeMsg.lineupSentStatus : homeMsg.lineupAutoStatus}
+            </span>
+          )}
+        </div>
         {match && (
           <p className="text-xs text-muted tabular-nums">
             {t.hub.round.replace("{n}", String(match.round))} ·{" "}
@@ -136,18 +161,21 @@ function NextMatch({
             </div>
           </dl>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            {!kickoffPassed(deadline ?? match.kickoffAt) && (
+            {!deadlinePassed && (
               <SendLineupButton
                 lockText={deadline ? formatDateTime(deadline, offsetMinutes, getLocale()) : null}
                 sentText={sentAt ? formatDateTime(sentAt, offsetMinutes, getLocale()) : null}
               />
             )}
-            <Link
-              href="/manager/lineup"
-              className="text-sm font-medium text-accent underline-offset-4 hover:underline"
-            >
-              {t.hub.lineup}
-            </Link>
+            {/* Avoid duplicating the lineup link when SendLineupButton already routes to /manager/lineup */}
+            {(!sentAt || deadlinePassed) && (
+              <Link
+                href="/manager/lineup"
+                className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+              >
+                {t.hub.lineup}
+              </Link>
+            )}
           </div>
         </>
       ) : (
@@ -163,12 +191,14 @@ export function ClubView({
   offsetMinutes,
   userId,
   lineupSentAt = null,
+  standing = null,
 }: {
   view: ManagerClubView;
   offsetMinutes: number;
   userId: string;
   /** When the club last sent a lineup (ISO), or null if it never did. */
   lineupSentAt?: string | null;
+  standing?: ClubStandingSummary | null;
 }) {
   const t = getMessages().manager;
   const locale = getLocale();
@@ -182,19 +212,21 @@ export function ClubView({
 
       <div className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
-          <ClubKit
-            primary={club.primaryColor}
-            secondary={club.secondaryColor}
-            label={t.kitLabel}
-            className="w-16 shrink-0"
-          />
-          <ClubBadge
-            logoUrl={club.logoUrl}
-            primary={club.primaryColor}
-            secondary={club.secondaryColor}
-            name={club.name}
-            size="md"
-          />
+          <div className="flex shrink-0 items-center gap-3">
+            <ClubBadge
+              logoUrl={club.logoUrl}
+              primary={club.primaryColor}
+              secondary={club.secondaryColor}
+              name={club.name}
+              size="md"
+            />
+            <ClubKit
+              primary={club.primaryColor}
+              secondary={club.secondaryColor}
+              label={t.kitLabel}
+              size={84}
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-h2 font-bold text-ink">{club.name}</h2>
             <p className="text-xs text-muted">
@@ -204,9 +236,15 @@ export function ClubView({
                   view.season ? ` · ${t.season.label.replace("{n}", String(view.season))}` : ""
                 }`}
             </p>
+            {standing && standing.form.length > 0 && (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-xs text-muted">{t.table.columns.form}:</span>
+                <FormBadges results={standing.form} />
+              </div>
+            )}
           </div>
-          <details className="relative">
-            <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-sm border border-line bg-bg px-3 text-xs font-medium text-muted transition-colors hover:border-muted/60 hover:bg-surface-hover hover:text-ink">
+          <details className="relative self-start">
+            <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-sm border border-line bg-bg px-2.5 text-xs font-medium text-muted transition-colors hover:border-muted/60 hover:bg-surface-hover hover:text-ink">
               <SettingsIcon className="h-3.5 w-3.5" />
               {club.logoUrl ? t.logo.replace : t.logo.upload}
             </summary>
@@ -216,7 +254,25 @@ export function ClubView({
           </details>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm tabular-nums sm:grid-cols-3">
+        <dl
+          className={`grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm tabular-nums ${
+            standing ? "sm:grid-cols-4" : "sm:grid-cols-3"
+          }`}
+        >
+          {standing && (
+            <div>
+              <dt className="text-xs text-muted">{t.table.title}</dt>
+              <dd className="mt-0.5 font-semibold">
+                <Link href="/manager/table" className="text-ink hover:text-accent">
+                  <span className="text-accent">#{standing.position}</span>
+                  <span className="text-xs font-normal text-muted">
+                    {" "}
+                    / {standing.total} · {standing.points} {t.table.columns.points}
+                  </span>
+                </Link>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs text-muted">{t.money.budget}</dt>
             <dd className="mt-0.5 font-semibold">

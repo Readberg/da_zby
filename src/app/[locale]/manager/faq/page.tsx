@@ -15,7 +15,7 @@ export default async function ManagerFaqPage(props: PageProps<"/[locale]/manager
   await initLocale(props.params);
   const t = getMessages().manager.faq;
   return (
-    <ManagerShell title={t.title} lead={t.lead}>
+    <ManagerShell title={t.title}>
       <FaqView />
     </ManagerShell>
   );

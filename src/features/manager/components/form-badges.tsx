@@ -3,9 +3,9 @@ import { cx } from "@/lib/cx";
 import type { FormResult } from "@/lib/manager/table";
 
 const TONE: Record<FormResult, string> = {
-  W: "border-success-ink text-success-ink",
-  D: "border-line text-muted",
-  L: "border-danger text-danger",
+  W: "border-success/40 bg-success/15 text-success-ink",
+  D: "border-line bg-surface-hover text-muted",
+  L: "border-danger/40 bg-danger/15 text-danger",
 };
 
 /** One result for my club: colour and a letter, with the full word for a screen reader. */

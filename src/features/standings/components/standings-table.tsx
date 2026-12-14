@@ -4,9 +4,9 @@ import type { FormMark, StandingsRow } from "@/lib/standings";
 import { getMessages } from "@/i18n/server";
 
 const FORM_STYLE: Record<FormMark, string> = {
-  W: "bg-success text-black",
-  D: "bg-line text-ink",
-  L: "bg-danger text-black",
+  W: "border-success/40 bg-success/15 text-success-ink",
+  D: "border-line bg-surface-hover text-muted",
+  L: "border-danger/40 bg-danger/15 text-danger",
 };
 
 /** Latest results as W/D/L marks: a letter as well as a colour, never colour alone. */
@@ -21,7 +21,7 @@ function Form({ marks }: { marks: FormMark[] }) {
         <span
           key={i}
           title={label[mark]}
-          className={`inline-flex h-5 w-5 items-center justify-center rounded-sm text-[11px] font-bold ${FORM_STYLE[mark]}`}
+          className={`inline-flex h-5 w-5 items-center justify-center rounded-sm border text-[11px] font-bold leading-none ${FORM_STYLE[mark]}`}
         >
           {letter[mark]}
         </span>

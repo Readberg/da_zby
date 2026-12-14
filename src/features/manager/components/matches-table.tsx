@@ -46,12 +46,33 @@ export function MatchesTable({
       ).get(mineId) ?? [])
     : [];
 
+  const nextMatch = matches.find((m) => m.status === "scheduled") ?? null;
+
   return (
     <div className="flex flex-col gap-3">
-      {form.length > 0 && (
-        <p className="flex items-center gap-3 text-sm text-muted">
-          {t.formTitle} <FormBadges results={form} />
-        </p>
+      {(form.length > 0 || nextMatch) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {form.length > 0 ? (
+            <p className="flex items-center gap-2.5 text-sm text-muted">
+              {t.formTitle} <FormBadges results={form} />
+            </p>
+          ) : (
+            <span />
+          )}
+          {nextMatch && (
+            <a
+              href="#next-round"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-xs font-medium text-ink transition-colors hover:border-accent/60 hover:text-accent"
+            >
+              <span>
+                {nextMatch.kind === "friendly"
+                  ? t.friendly
+                  : getMessages().manager.hub.round.replace("{n}", String(nextMatch.round))}
+              </span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          )}
+        </div>
       )}
       <Table className="table-fixed">
         <colgroup>
@@ -71,26 +92,34 @@ export function MatchesTable({
           </tr>
         </THead>
         <TBody>
-          {matches.map((match) => (
-            <TR key={match.id}>
-              <TD>{match.kind === "friendly" ? t.friendly : match.round}</TD>
-              <TD className="hidden whitespace-nowrap text-muted sm:table-cell">
-                {formatDateTime(match.kickoffAt, offsetMinutes, locale)}
-              </TD>
-              <TD>
-                <span className="block text-xs text-muted sm:hidden">
+          {matches.map((match) => {
+            const isNext = nextMatch?.id === match.id;
+            return (
+              <TR
+                key={match.id}
+                id={isNext ? "next-round" : undefined}
+                highlight={isNext}
+                className={isNext ? "scroll-mt-24" : undefined}
+              >
+                <TD>{match.kind === "friendly" ? t.friendly : match.round}</TD>
+                <TD className="hidden whitespace-nowrap text-muted sm:table-cell">
                   {formatDateTime(match.kickoffAt, offsetMinutes, locale)}
-                </span>
-                <MatchPageLink match={match} mineId={mineId} rows />
-                {match.status === "scheduled" && kickoffPassed(match.kickoffAt) && (
-                  <span className="block text-xs text-muted">{pending}</span>
-                )}
-              </TD>
-              <TD className="text-center">
-                {resultOf(match) && <ResultMark result={resultOf(match)!} />}
-              </TD>
-            </TR>
-          ))}
+                </TD>
+                <TD>
+                  <span className="block text-xs text-muted sm:hidden">
+                    {formatDateTime(match.kickoffAt, offsetMinutes, locale)}
+                  </span>
+                  <MatchPageLink match={match} mineId={mineId} rows />
+                  {match.status === "scheduled" && kickoffPassed(match.kickoffAt) && (
+                    <span className="block text-xs text-muted">{pending}</span>
+                  )}
+                </TD>
+                <TD className="text-center">
+                  {resultOf(match) && <ResultMark result={resultOf(match)!} />}
+                </TD>
+              </TR>
+            );
+          })}
         </TBody>
       </Table>
     </div>

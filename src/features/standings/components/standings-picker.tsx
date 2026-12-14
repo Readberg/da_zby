@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { SelectField } from "@/components/ui/field";
+import { DropdownField } from "@/components/ui/dropdown";
 import type { StandingsPageData } from "@/server/services/standings";
 import { useMessages } from "@/i18n/client";
 
@@ -23,37 +23,32 @@ export function StandingsPicker({
   const router = useRouter();
   const { tournament, season } = data;
   if (!tournament) return null;
+
+  const seasonOptions =
+    data.seasons.length === 0
+      ? [{ value: "", label: m.rating.noSeasons }]
+      : data.seasons.map((s) => ({
+          value: s.id,
+          label: `${s.name}${s.status === "closed" ? ` (${m.rating.seasonClosedOption})` : ""}`,
+        }));
+
   return (
-    <div className="grid gap-2.5 sm:grid-cols-2 sm:max-w-xl">
-      <SelectField
+    <div className="grid gap-2.5 sm:max-w-xl sm:grid-cols-2">
+      <DropdownField
         id="standings-tournament"
         label={m.rating.tournament}
         value={tournament.slug}
-        onChange={(e) => router.push(address({ tournament: e.target.value }))}
-      >
-        {data.tournaments.map((t) => (
-          <option key={t.id} value={t.slug}>
-            {t.name}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        options={data.tournaments.map((t) => ({ value: t.slug, label: t.name }))}
+        onChange={(value) => router.push(address({ tournament: value }))}
+      />
+      <DropdownField
         id="standings-season"
         label={m.rating.season}
         value={season?.id ?? ""}
         disabled={data.seasons.length === 0}
-        onChange={(e) =>
-          router.push(address({ tournament: tournament.slug, season: e.target.value }))
-        }
-      >
-        {data.seasons.length === 0 && <option value="">{m.rating.noSeasons}</option>}
-        {data.seasons.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-            {s.status === "closed" ? ` (${m.rating.seasonClosedOption})` : ""}
-          </option>
-        ))}
-      </SelectField>
+        options={seasonOptions}
+        onChange={(value) => router.push(address({ tournament: tournament.slug, season: value }))}
+      />
     </div>
   );
 }

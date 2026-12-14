@@ -29,6 +29,7 @@ async function LineupContent() {
   const notes = injuredNotes(view.players, (until) =>
     t.lineupPage.injured.replace("{date}", formatDateTime(until, offsetMinutes, getLocale())),
   );
+  const lockText = lineup.lockAt ? formatDateTime(lineup.lockAt, offsetMinutes, getLocale()) : null;
   return (
     <LineupForm
       injuredNotes={notes}
@@ -36,11 +37,12 @@ async function LineupContent() {
       key={`${lineup.formation}-${lineup.mentality}-${lineup.playerIds.join(",")}-${lineup.saved}`}
       players={view.players}
       lineup={lineup}
-      lockText={lineup.lockAt ? formatDateTime(lineup.lockAt, offsetMinutes, getLocale()) : null}
-      until={
-        lineup.nextKickoffAt
-          ? formatDateTime(lineup.nextKickoffAt, offsetMinutes, getLocale())
-          : null
+      lockText={lockText}
+      until={lockText}
+      kitColors={
+        view.club
+          ? { primary: view.club.primaryColor, secondary: view.club.secondaryColor }
+          : undefined
       }
     />
   );

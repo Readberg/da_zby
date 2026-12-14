@@ -131,9 +131,9 @@ export function TradeForm({ t, trades }: { t: Dictionary["manager"]; trades: Tra
   return (
     <form
       onSubmit={submit}
-      className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4"
+      className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4"
     >
-      <h2 className="font-display text-2xl uppercase">{lines.newOffer}</h2>
+      <h2 className="text-h3 font-semibold text-ink">{lines.newOffer}</h2>
       <div className="flex flex-col gap-1">
         <Label htmlFor="trade-club">{lines.club}</Label>
         <Select id="trade-club" value={clubId} onChange={(e) => void pickClub(e.target.value)}>

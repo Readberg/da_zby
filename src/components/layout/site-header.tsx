@@ -19,9 +19,16 @@ export function SiteHeader() {
           <Link
             href="/"
             aria-label={t.site.homeLink}
-            className="mr-auto flex shrink-0 items-center gap-2.5 lg:mr-4"
+            className="mr-auto flex shrink-0 items-center gap-2.5 rounded-sm p-0.5 transition-opacity hover:opacity-90 lg:mr-5"
           >
-            <Image src={logo} alt="" width={36} height={36} priority className="h-9 w-9" />
+            <Image
+              src={logo}
+              alt=""
+              width={40}
+              height={40}
+              priority
+              className="h-10 w-10 object-contain"
+            />
           </Link>
           {/* Desktop navigation; mobile uses the compact bottom bar below. */}
           <nav aria-label={t.nav.label} className="hidden lg:mr-auto lg:block">

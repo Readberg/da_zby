@@ -42,7 +42,7 @@ async function ProfileContent() {
 export default async function ProfilePage(props: PageProps<"/[locale]/profile">) {
   await initLocale(props.params);
   return (
-    <Container className="py-5 sm:py-8">
+    <Container size="profile" className="py-5 sm:py-8">
       <Suspense fallback={<Skeleton className="h-64 max-w-xl" />}>
         <ProfileContent />
       </Suspense>

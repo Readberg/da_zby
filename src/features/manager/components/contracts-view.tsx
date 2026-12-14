@@ -36,7 +36,7 @@ export function ContractsView({
         {contracts.players.map((p) => (
           <li
             key={p.id}
-            className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+            className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <p className="font-semibold">
@@ -45,7 +45,7 @@ export function ContractsView({
                   {t.positionShort[p.position]}, {p.age}
                 </span>
               </p>
-              <p className="font-display text-2xl text-accent">{p.overall}</p>
+              <p className="text-lg font-bold text-accent tabular-nums">{p.overall}</p>
             </div>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <span>{lines.wageValue.replace("{n}", money(p.wage))}</span>

@@ -8,19 +8,26 @@ export function ClubKit({
   primary,
   secondary,
   label,
+  size = 88,
   className,
 }: {
   primary: string;
   secondary: string;
   /** A description for screen readers; without it the picture is decorative. */
   label?: string;
+  /** Explicit pixel width; height scales proportionally (120:140). */
+  size?: number;
   className?: string;
 }) {
+  const height = Math.round((size * 140) / 120);
   const fade = { transition: "fill 220ms ease, stroke 220ms ease" } as const;
   return (
     <svg
       viewBox="0 0 120 140"
-      className={cx("h-auto w-full", className)}
+      width={size}
+      height={height}
+      style={{ width: size, height }}
+      className={cx("block shrink-0", className)}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

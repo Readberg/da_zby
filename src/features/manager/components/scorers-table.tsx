@@ -37,7 +37,7 @@ export function ScorersTable({ view }: { view: Scorers }) {
               </TD>
               <TD className="hidden sm:table-cell">{row.clubName}</TD>
               <TD className="text-right">{row.matches}</TD>
-              <TD className="text-right font-display text-lg text-accent">{row.goals}</TD>
+              <TD className="text-right font-semibold text-accent tabular-nums">{row.goals}</TD>
               <TD className="text-right">{row.assists}</TD>
             </TR>
           ))}

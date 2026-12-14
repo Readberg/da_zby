@@ -24,7 +24,7 @@ export function ManagerShell({
   return (
     <Container wide className="py-5 sm:py-6">
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <aside className="lg:sticky lg:top-20">
+        <aside className="min-w-0 lg:sticky lg:top-20">
           <p className="mb-2 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted lg:block">
             {t.title}
           </p>

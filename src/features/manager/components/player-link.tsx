@@ -47,7 +47,7 @@ function PlayerWindow({ id, name, onClose }: { id: string; name: string; onClose
   }, [id]);
 
   return (
-    <Modal label={name} closeLabel={t.playerModal.close} onClose={onClose}>
+    <Modal label={name} closeLabel={t.playerModal.close} onClose={onClose} variant="drawer">
       {state.status === "loading" && <p className="text-muted">{t.playerModal.loading}</p>}
       {state.status === "failed" && (
         <div className="flex flex-col gap-2 pr-10">

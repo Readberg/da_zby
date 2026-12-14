@@ -72,7 +72,7 @@ export default async function StandingsPage(props: PageProps<"/[locale]/standing
   await initLocale(props.params);
   const t = getMessages();
   return (
-    <Container className="flex flex-col gap-4 py-5 sm:py-6">
+    <Container size="predictions" className="flex flex-col gap-4 py-5 sm:py-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-h1 font-bold text-ink">{t.standings.heading}</h1>
         <PredictionsTabs />

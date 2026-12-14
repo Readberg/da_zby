@@ -50,7 +50,8 @@ export function TR({
     <tr
       className={cx(
         "transition-colors duration-150 hover:bg-surface-hover/70",
-        highlight && "bg-accent/15! font-semibold",
+        highlight &&
+          "bg-accent/15! font-semibold [&_td:first-child]:shadow-[inset_3px_0_0_var(--color-accent)]",
         className,
       )}
       {...props}
@@ -62,12 +63,12 @@ export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
   return (
     <th
       scope="col"
-      className={cx("px-3 py-2.5 text-left font-medium text-muted", className)}
+      className={cx("px-2 py-2 text-left font-medium text-muted sm:px-3 sm:py-2.5", className)}
       {...props}
     />
   );
 }
 
 export function TD({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cx("px-3 py-2.5", className)} {...props} />;
+  return <td className={cx("px-2 py-2 sm:px-3 sm:py-2.5", className)} {...props} />;
 }

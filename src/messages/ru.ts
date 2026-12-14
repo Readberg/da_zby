@@ -5,7 +5,7 @@ export const ru = {
     name: "Да забей",
     skipToContent: "Перейти к содержимому",
     description:
-      "«Да забей» — блог о белорусском спорте: свежие видео канала и турнир прогнозистов.",
+      "«Да Забей» — платформа для фанатов белорусского футбола. Прогнозы, футбольный менеджер, видео и общение.",
     homeLink: "«Да забей» — на главную",
   },
   nav: {
@@ -96,19 +96,24 @@ export const ru = {
   },
   home: {
     memberTitle: "Ближайший тур",
+    lastTourTitle: "Последний тур",
+    seasonSummaryTitle: "Итоги сезона",
     headline: "Футбол интереснее, когда ты в игре",
     /** The part of the headline set in the accent colour (one phrase, as in the brief). */
     headlineAccent: "когда ты в игре",
     ctaUser: "Сделать прогноз",
     ctaTourResults: "Результаты тура",
     ctaSeasonResults: "Итоги сезона",
-    hubTitle: "Мой футбол",
-    myRating: "Мой рейтинг",
+    hubTitle: "Главная",
+    myRating: "Личный рейтинг",
     myClub: "Футбольный менеджер",
     noClubYet: "Клуб ещё не создан",
     createClubCta: "Создать клуб",
-    openManager: "Открыть менеджер",
+    openManager: "Управление клубом",
     openChat: "Открыть чат",
+    lineupSentStatus: "Состав отправлен",
+    lineupAutoStatus: "Автосостав",
+    noCurrentSeasonStats: "В текущем сезоне прогнозов пока нет",
     soonTitle: "Скоро начнём",
     soonText: "Ближайший тур появится здесь, как только мы заведём матчи. Заходите позже.",
     nextTour: "Ближайший тур · {n}",
@@ -529,7 +534,7 @@ export const ru = {
       wins: "Побед",
       losses: "Поражений",
       points: "Очков",
-      winRate: "% побед",
+      winRate: "Успешные прогнозы",
       place: "Место",
       final: "итог",
       legend:
@@ -648,11 +653,11 @@ export const ru = {
     finance: {
       title: "Финансы",
       lead: "Деньги клуба: доходы и зарплаты каждого тура, призы за место в сезоне, покупки игроков.",
-      squadNominal: "Состав стоит",
+      squadNominal: "Стоимость состава",
       wage: "Зарплата за тур",
       rules:
         "Каждый тур: +20 $ базовая выплата, +120 $ билеты за домашний матч, +60 $ за победу и +20 $ за ничью, минус зарплаты (0,5% номиналов игроков). В конце сезона приз за место: 4000 $ за первое, 200 $ за двадцатое.",
-      columns: { date: "Дата", reason: "За что", amount: "Сумма", balance: "Баланс" },
+      columns: { date: "Дата", reason: "Операция", amount: "Сумма", balance: "Баланс" },
       reasons: {
         base: "Базовая выплата",
         tickets: "Билеты",

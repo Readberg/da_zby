@@ -44,32 +44,35 @@ export function FaqNav({
     <>
       <nav
         aria-label={label}
-        className="sticky top-[4.5rem] z-20 -mx-4 bg-bg px-4 py-2 lg:top-24 lg:mx-0 lg:self-start lg:p-0"
+        className="sticky top-[3.75rem] z-20 w-full min-w-0 border-b border-line bg-bg/95 py-2 backdrop-blur-sm lg:top-20 lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
       >
-        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
-          {sections.map((section) => (
-            <li key={section.id} className="shrink-0">
-              <a
-                href={`#${section.id}`}
-                aria-current={active === section.id ? "location" : undefined}
-                className={cx(
-                  "inline-flex min-h-10 items-center rounded-sm border px-3 text-sm font-semibold transition-colors hover:bg-surface-hover hover:text-accent lg:w-full",
-                  active === section.id
-                    ? "border-accent bg-surface text-accent"
-                    : "border-line bg-surface lg:border-transparent lg:bg-transparent",
-                )}
-              >
-                {section.title}
-              </a>
-            </li>
-          ))}
+        <ul className="flex w-full gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:border-l lg:border-line lg:pb-0">
+          {sections.map((section) => {
+            const isActive = active === section.id;
+            return (
+              <li key={section.id} className="shrink-0 lg:shrink">
+                <a
+                  href={`#${section.id}`}
+                  aria-current={isActive ? "location" : undefined}
+                  className={cx(
+                    "inline-flex min-h-8 items-center rounded-sm px-2.5 py-1 text-xs font-medium transition-colors lg:min-h-8 lg:w-full lg:rounded-none lg:border-l-2 lg:-ml-px lg:px-3 lg:py-1.5 lg:text-sm lg:leading-snug",
+                    isActive
+                      ? "bg-surface text-accent lg:border-accent lg:bg-transparent lg:font-semibold"
+                      : "text-muted hover:text-ink lg:border-transparent",
+                  )}
+                >
+                  {section.title}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </nav>
       {scrolled && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 right-5 z-30 inline-flex h-11 items-center gap-1 rounded-full border border-line bg-surface px-4 text-sm font-semibold shadow-xl transition-colors hover:border-accent hover:text-accent"
+          className="fixed bottom-20 right-4 z-30 inline-flex h-9 cursor-pointer items-center gap-1 rounded-sm border border-line bg-surface px-3 text-xs font-medium text-ink shadow-md transition-colors hover:border-accent hover:text-accent lg:bottom-5 lg:right-5"
         >
           <span aria-hidden="true">↑</span> {topLabel}
         </button>
