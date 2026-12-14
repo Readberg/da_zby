@@ -27,6 +27,10 @@
   --color-pitch: #172c1f;
   --color-pitch-border: #2a4735;
   --color-pitch-line: #2f553e;
+  /* 2D match simulator stadium turf stripes matching the brand reference. */
+  --color-stadium-light: #3ca44d;
+  --color-stadium-dark: #339443;
+  --color-stadium-border: #287a36;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -60,6 +64,9 @@
   --color-pitch: var(--color-pitch);
   --color-pitch-border: var(--color-pitch-border);
   --color-pitch-line: var(--color-pitch-line);
+  --color-stadium-light: var(--color-stadium-light);
+  --color-stadium-dark: var(--color-stadium-dark);
+  --color-stadium-border: var(--color-stadium-border);
 
   --font-sans: var(--font-body), system-ui, -apple-system, sans-serif;
   --font-display: var(--font-heading), "Arial Narrow", sans-serif;

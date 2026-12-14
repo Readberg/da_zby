@@ -19,6 +19,7 @@ function sideOf(
   clubId: string,
   squads: Map<string, SquadPlayer[]>,
   saved: Map<string, Tables<"mgr_lineups">>,
+  attrsByPlayer?: Map<string, Partial<Record<Attribute, number>>>,
 ): { side: Side; snapshot: LineupPlayerSnapshot[]; auto: boolean } | null {
   const squad = squads.get(clubId) ?? [];
   const lineup = resolveLineup(squad, saved.get(clubId));
@@ -30,6 +31,7 @@ function sideOf(
     name: p.name,
     position: p.position,
     real: p.real,
+    attributes: attrsByPlayer?.get(p.id),
   }));
   return {
     side: { players, mentality: lineup.mentality },
@@ -145,8 +147,14 @@ export async function playDueMatches(
       [match.home_club_id, toSquad(rows.home, kickoff)],
       [match.away_club_id, toSquad(rows.away, kickoff)],
     ]);
-    const home = sideOf(match.home_club_id, squads, saved);
-    const away = sideOf(match.away_club_id, squads, saved);
+    const attrsByPlayer = new Map<string, Partial<Record<Attribute, number>>>();
+    for (const row of [...rows.home, ...rows.away]) {
+      const map: Partial<Record<Attribute, number>> = {};
+      for (const a of row.attrs ?? []) map[a.attribute as Attribute] = a.value;
+      attrsByPlayer.set(row.id, map);
+    }
+    const home = sideOf(match.home_club_id, squads, saved, attrsByPlayer);
+    const away = sideOf(match.away_club_id, squads, saved, attrsByPlayer);
     if (!home || !away) {
       log("warn", "manager.match_skipped", { match: match.id });
       continue;

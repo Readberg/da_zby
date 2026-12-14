@@ -699,6 +699,7 @@ export const en: MessagesShape<typeof ru> = {
       "A season is 38 rounds, one a day at 10:00 Moscow time. You can change the lineup until the round starts; if you do not choose, the best lineup plays.",
     hub: {
       faq: "FAQ",
+      simulator: "2D Simulator",
       finance: "Finances",
       market: "Market",
       training: "Training",
@@ -800,6 +801,14 @@ export const en: MessagesShape<typeof ru> = {
         "The match has not been played yet. The chronicle appears when the round starts, at 10:00 Moscow time.",
       lineups: "Lineups",
       minute: "{m}'",
+      replay: {
+        title: "2D Match Replay",
+        play: "Play",
+        pause: "Pause",
+        restart: "Restart",
+        speed: "Speed",
+        boardLabel: "DA ZABEY",
+      },
       events: {
         injury: "{p} is injured.",
         kickoff: "Kick-off.",
@@ -808,9 +817,14 @@ export const en: MessagesShape<typeof ru> = {
         goal: "Goal! {p}.",
         goalAssist: "Goal! {p} (assist: {a}).",
         save: "Shot by {p}, the goalkeeper saves.",
+        saveCatch: "Shot by {p}, safely caught by the goalkeeper.",
+        saveCorner: "Dangerous shot by {p}, tipped over for a corner.",
+        saveRebound: "Shot by {p}, parried straight back into danger!",
         saveAnon: "A dangerous moment, the goalkeeper is there.",
         miss: "Shot by {p}, wide of the goal.",
         missAnon: "A dangerous moment, wide of the goal.",
+        yellow_card: "Yellow card: {p}.",
+        red_card: "Red card: {p} is sent off!",
       },
     },
     trainingPage: {

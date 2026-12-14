@@ -38,6 +38,7 @@ export function ManagerShell({
               { href: "/manager/table", label: t.hub.table },
               { href: "/manager/finance", label: t.hub.finance },
               { href: "/manager/market", label: t.hub.market },
+              { href: "/manager/simulator", label: t.hub.simulator },
               { href: "/manager/faq", label: t.hub.faq },
             ]}
           />

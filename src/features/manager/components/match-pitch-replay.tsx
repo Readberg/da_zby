@@ -1,0 +1,516 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cx } from "@/lib/cx";
+import {
+  buildMatchReplay,
+  PITCH_H,
+  PITCH_W,
+  type ReplayFrame,
+  type SimMatchEvent,
+  type SimPlayerInput,
+} from "@/lib/manager/match-sim";
+import { ClubBadge } from "./club-badge";
+
+type TeamInfo = {
+  name: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+};
+
+type ReplayLabels = {
+  title: string;
+  play: string;
+  pause: string;
+  restart: string;
+  speed: string;
+  boardLabel: string;
+  minute: string;
+};
+
+const SPEEDS = [1, 2, 4, 8] as const;
+
+/** Parses an rgb hex string into [r, g, b] for contrast & kit-clash checks (no literal hexes). */
+function hexRgb(color: string): [number, number, number] | null {
+  const clean = color.trim().replace(/^#/, "");
+  if (clean.length !== 6) return null;
+  const n = Number.parseInt(clean, 16);
+  if (Number.isNaN(n)) return null;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function contrastInk(bg: string): string {
+  const rgb = hexRgb(bg);
+  if (!rgb) return "var(--color-white)";
+  const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  return lum > 0.58 ? "var(--color-black)" : "var(--color-white)";
+}
+
+function colorsClose(a: string, b: string): boolean {
+  const ra = hexRgb(a);
+  const rb = hexRgb(b);
+  if (!ra || !rb) return false;
+  return Math.hypot(ra[0] - rb[0], ra[1] - rb[1], ra[2] - rb[2]) < 95;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/**
+ * Interactive 2D match broadcast pitch (120×90m):
+ * - Alternating vertical green turf stripes & yellow perimeter boards (per brand reference)
+ * - 22 player circles with jersey numbers 1–11 in club colors with smooth 60fps movement
+ * - Ball trajectory trail, live scoreboard, timeline scrubber with event ticks, speed control
+ */
+export function MatchPitchReplay({
+  matchId,
+  home,
+  away,
+  homeLineup,
+  awayLineup,
+  events,
+  eventTexts,
+  labels,
+  activeMinute,
+  onSelectEvent,
+  autoPlay = false,
+}: {
+  matchId: string;
+  home: TeamInfo;
+  away: TeamInfo;
+  homeLineup: SimPlayerInput[];
+  awayLineup: SimPlayerInput[];
+  events: SimMatchEvent[];
+  eventTexts: string[];
+  labels: ReplayLabels;
+  /** External jump target (e.g. clicking a chronicle row). */
+  activeMinute?: { minute: number; seq: number } | null;
+  onSelectEvent?: (index: number) => void;
+  autoPlay?: boolean;
+}) {
+  const replay = useMemo(
+    () => buildMatchReplay({ matchId, homeLineup, awayLineup, events }),
+    [matchId, homeLineup, awayLineup, events],
+  );
+
+  const maxIdx = Math.max(0, replay.frames.length - 1);
+  // Fractional frame position for silky smooth 60fps interpolation between keyframes
+  const [pos, setPos] = useState(0);
+  const [playing, setPlaying] = useState(autoPlay);
+  const [prevActiveSeq, setPrevActiveSeq] = useState<number | null>(activeMinute?.seq ?? null);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(2);
+  const rafRef = useRef<number | null>(null);
+  const lastTimeRef = useRef<number>(0);
+
+  if (activeMinute && activeMinute.seq !== prevActiveSeq) {
+    setPrevActiveSeq(activeMinute.seq);
+    const idx = replay.frames.findIndex((f) => f.minute >= activeMinute.minute);
+    if (idx >= 0) {
+      setPos(idx);
+      setPlaying(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!playing) return;
+    lastTimeRef.current = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.max(0, Math.min(0.1, (now - lastTimeRef.current) / 1000));
+      lastTimeRef.current = now;
+      setPos((current) => {
+        // Base rate: 1.8 frames/sec at 1x -> ~100s full match at 1x, ~25s at 4x, ~12s at 8x
+        const next = Math.max(0, current + dt * 1.8 * speed);
+        if (next >= maxIdx) {
+          setPlaying(false);
+          return maxIdx;
+        }
+        return next;
+      });
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, [playing, speed, maxIdx]);
+
+  const safePos = Math.max(0, Math.min(maxIdx, pos));
+  const idx0 = Math.max(0, Math.min(maxIdx, Math.floor(safePos)));
+  const idx1 = Math.max(0, Math.min(maxIdx, idx0 + 1));
+  const frac = safePos - idx0;
+  const f0: ReplayFrame = replay.frames[idx0]!;
+  const f1: ReplayFrame = replay.frames[idx1]!;
+
+  // Avoid interpolating across kickoff resets (half-time or post-goal)
+  const bigJump = Math.hypot(f1.bx - f0.bx, f1.by - f0.by) > 45;
+  const t = bigJump ? 0 : frac;
+
+  const bx = lerp(f0.bx, f1.bx, t);
+  const by = lerp(f0.by, f1.by, t);
+
+  const awayFill = colorsClose(home.primaryColor, away.primaryColor)
+    ? colorsClose(home.primaryColor, away.secondaryColor)
+      ? "var(--color-white)"
+      : away.secondaryColor
+    : away.primaryColor;
+  const awayStroke = colorsClose(home.primaryColor, away.primaryColor)
+    ? away.primaryColor
+    : away.secondaryColor;
+  const homeInk = contrastInk(home.primaryColor);
+  const awayInk = awayFill === "var(--color-white)" ? "var(--color-black)" : contrastInk(awayFill);
+
+  // Latest notable event up to current minute for commentary bar
+  const latestEventIdx = useMemo(() => {
+    for (let i = idx0; i >= Math.max(0, idx0 - 6); i -= 1) {
+      const ev = replay.frames[i]?.eventIndex;
+      if (ev !== undefined) return ev;
+    }
+    return null;
+  }, [idx0, replay.frames]);
+
+  const latestEvent = latestEventIdx !== null ? events[latestEventIdx] : null;
+  const latestText = latestEventIdx !== null ? eventTexts[latestEventIdx] : null;
+
+  // Timeline event markers
+  const markers = useMemo(
+    () =>
+      events
+        .map((e, index) => ({ e, index }))
+        .filter(({ e }) => e.t === "goal" || e.t === "red_card" || e.t === "yellow_card"),
+    [events],
+  );
+
+  // SVG coordinate helpers: pitch sits inside a 6-unit perimeter margin (132 x 106 total)
+  const OX = 6;
+  const OY = 8;
+  const px = (x: number) => OX + x;
+  const py = (y: number) => OY + y;
+
+  return (
+    <section
+      aria-label={labels.title}
+      className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3 sm:p-4"
+    >
+      {/* Scoreboard header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2.5">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
+          <span className="truncate text-sm font-semibold text-ink">{home.name}</span>
+          <ClubBadge
+            logoUrl={home.logoUrl}
+            primary={home.primaryColor}
+            secondary={home.secondaryColor}
+            name={home.name}
+          />
+        </div>
+        <div className="flex shrink-0 items-center gap-2 rounded-sm border border-line bg-bg px-3 py-1 tabular-nums">
+          <span className="text-base font-bold text-ink">
+            {f0.hg} : {f0.ag}
+          </span>
+          <span className="text-xs font-semibold text-accent">
+            {labels.minute.replace("{m}", String(f0.minute))}
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <ClubBadge
+            logoUrl={away.logoUrl}
+            primary={away.primaryColor}
+            secondary={away.secondaryColor}
+            name={away.name}
+          />
+          <span className="truncate text-sm font-semibold text-ink">{away.name}</span>
+        </div>
+      </div>
+
+      {/* 2D Stadium Pitch SVG */}
+      <div className="relative mx-auto w-full max-w-[820px] overflow-hidden rounded-sm border border-stadium-border bg-stadium-border">
+        <svg
+          viewBox={`0 0 ${PITCH_W + OX * 2} ${PITCH_H + OY * 2}`}
+          role="img"
+          aria-label={`${labels.title}: ${home.name} ${f0.hg}:${f0.ag} ${away.name}`}
+          className="block h-auto w-full select-none"
+        >
+          {/* Outer stadium grass surround */}
+          <rect
+            x={0}
+            y={0}
+            width={PITCH_W + OX * 2}
+            height={PITCH_H + OY * 2}
+            fill="var(--color-stadium-border)"
+          />
+
+          {/* Alternating vertical mowing stripes (8 bands across 120m) */}
+          {Array.from({ length: 8 }, (_, i) => (
+            <rect
+              key={i}
+              x={OX + i * (PITCH_W / 8)}
+              y={OY}
+              width={PITCH_W / 8}
+              height={PITCH_H}
+              fill={i % 2 === 0 ? "var(--color-stadium-dark)" : "var(--color-stadium-light)"}
+            />
+          ))}
+
+          {/* Top & bottom yellow perimeter advertising boards (matching brand slide) */}
+          {[0, 1, 2].map((seg) => {
+            const w = PITCH_W / 3 - 1.2;
+            const bxBoard = OX + seg * (PITCH_W / 3) + 0.6;
+            return (
+              <g key={seg}>
+                <rect
+                  x={bxBoard}
+                  y={2}
+                  width={w}
+                  height={4.4}
+                  rx={0.5}
+                  fill="var(--color-accent)"
+                />
+                <text
+                  x={bxBoard + w / 2}
+                  y={5.1}
+                  textAnchor="middle"
+                  fontSize="2.5"
+                  fontWeight="700"
+                  letterSpacing="0.25"
+                  fill="var(--color-black)"
+                >
+                  {labels.boardLabel}
+                </text>
+                <rect
+                  x={bxBoard}
+                  y={OY + PITCH_H + 1.6}
+                  width={w}
+                  height={4.4}
+                  rx={0.5}
+                  fill="var(--color-accent)"
+                />
+                <text
+                  x={bxBoard + w / 2}
+                  y={OY + PITCH_H + 4.7}
+                  textAnchor="middle"
+                  fontSize="2.5"
+                  fontWeight="700"
+                  letterSpacing="0.25"
+                  fill="var(--color-black)"
+                >
+                  {labels.boardLabel}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Crisp white football pitch markings */}
+          <g fill="none" stroke="var(--color-white)" strokeWidth="0.65" strokeOpacity="0.92">
+            {/* Outer touchlines & goal lines */}
+            <rect x={OX} y={OY} width={PITCH_W} height={PITCH_H} />
+            {/* Halfway line & center circle */}
+            <line x1={px(PITCH_W / 2)} y1={OY} x2={px(PITCH_W / 2)} y2={OY + PITCH_H} />
+            <circle cx={px(PITCH_W / 2)} cy={py(PITCH_H / 2)} r={11.5} />
+            <circle cx={px(PITCH_W / 2)} cy={py(PITCH_H / 2)} r={0.7} fill="var(--color-white)" />
+            {/* Left penalty & 6-yard boxes */}
+            <rect x={OX} y={py(23)} width={18} height={44} />
+            <rect x={OX} y={py(34)} width={6} height={22} />
+            <circle cx={px(12)} cy={py(45)} r={0.6} fill="var(--color-white)" />
+            <path d={`M ${px(18)} ${py(36)} A 10 10 0 0 1 ${px(18)} ${py(54)}`} />
+            {/* Right penalty & 6-yard boxes */}
+            <rect x={px(PITCH_W - 18)} y={py(23)} width={18} height={44} />
+            <rect x={px(PITCH_W - 6)} y={py(34)} width={6} height={22} />
+            <circle cx={px(PITCH_W - 12)} cy={py(45)} r={0.6} fill="var(--color-white)" />
+            <path
+              d={`M ${px(PITCH_W - 18)} ${py(36)} A 10 10 0 0 0 ${px(PITCH_W - 18)} ${py(54)}`}
+            />
+            {/* Goal frames */}
+            <rect x={OX - 2.6} y={py(39)} width={2.6} height={12} strokeOpacity="0.7" />
+            <rect x={px(PITCH_W)} y={py(39)} width={2.6} height={12} strokeOpacity="0.7" />
+          </g>
+
+          {/* Pass / shot flight trail */}
+          {f0.fx !== undefined && f0.fy !== undefined && (
+            <line
+              x1={px(f0.fx)}
+              y1={py(f0.fy)}
+              x2={px(bx)}
+              y2={py(by)}
+              stroke="var(--color-white)"
+              strokeWidth="0.55"
+              strokeDasharray="1.8 1.5"
+              strokeOpacity="0.75"
+            />
+          )}
+
+          {/* Home players (11 circles with jersey numbers) */}
+          {f0.home.map((p0, i) => {
+            if (p0.off) return null;
+            const p1 = f1.home[i] ?? p0;
+            const cxPos = px(lerp(p0.x, p1.x, t));
+            const cyPos = py(lerp(p0.y, p1.y, t));
+            const meta = replay.homePlayers[i];
+            return (
+              <g key={`h-${p0.num}`} transform={`translate(${cxPos}, ${cyPos})`}>
+                <title>{meta ? `#${p0.num} ${meta.name}` : `#${p0.num}`}</title>
+                <circle
+                  r={2.9}
+                  fill={home.primaryColor}
+                  stroke={home.secondaryColor}
+                  strokeWidth="0.7"
+                />
+                <text y="1.05" textAnchor="middle" fontSize="2.8" fontWeight="700" fill={homeInk}>
+                  {p0.num}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Away players (11 circles with jersey numbers) */}
+          {f0.away.map((p0, i) => {
+            if (p0.off) return null;
+            const p1 = f1.away[i] ?? p0;
+            const cxPos = px(lerp(p0.x, p1.x, t));
+            const cyPos = py(lerp(p0.y, p1.y, t));
+            const meta = replay.awayPlayers[i];
+            return (
+              <g key={`a-${p0.num}`} transform={`translate(${cxPos}, ${cyPos})`}>
+                <title>{meta ? `#${p0.num} ${meta.name}` : `#${p0.num}`}</title>
+                <circle r={2.9} fill={awayFill} stroke={awayStroke} strokeWidth="0.7" />
+                <text y="1.05" textAnchor="middle" fontSize="2.8" fontWeight="700" fill={awayInk}>
+                  {p0.num}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Ball */}
+          <g transform={`translate(${px(bx)}, ${py(by)})`}>
+            <circle
+              r={1.5}
+              fill="var(--color-white)"
+              stroke="var(--color-black)"
+              strokeWidth="0.5"
+            />
+            <circle r={0.55} fill="var(--color-black)" />
+          </g>
+        </svg>
+      </div>
+
+      {/* Live event commentary bar */}
+      <div className="flex min-h-8 items-center justify-between gap-2 rounded-sm border border-line bg-bg px-3 py-1.5 text-xs">
+        {latestEvent && latestText ? (
+          <p className="flex items-center gap-2 truncate">
+            <span className="shrink-0 font-semibold text-accent tabular-nums">
+              {labels.minute.replace("{m}", String(latestEvent.m))}
+            </span>
+            <span
+              className={cx(
+                "truncate",
+                latestEvent.t === "goal"
+                  ? "font-semibold text-accent"
+                  : latestEvent.t === "red_card"
+                    ? "font-semibold text-danger"
+                    : "text-ink",
+              )}
+            >
+              {latestText}
+            </span>
+          </p>
+        ) : (
+          <p className="text-muted">
+            {home.name} — {away.name}
+          </p>
+        )}
+      </div>
+
+      {/* Playback controls + timeline scrubber */}
+      <div className="flex flex-col gap-2">
+        <div className="relative flex items-center">
+          <input
+            type="range"
+            min={0}
+            max={maxIdx}
+            step={1}
+            value={Math.round(pos)}
+            aria-label={labels.title}
+            onChange={(e) => {
+              setPlaying(false);
+              setPos(Number(e.target.value));
+            }}
+            className="h-2 w-full cursor-pointer accent-accent"
+          />
+          {/* Event ticks along timeline */}
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2">
+            {markers.map(({ e, index }) => {
+              const pct = (e.m / 90) * 100;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  title={`${e.m}' ${eventTexts[index] ?? ""}`}
+                  onClick={() => {
+                    const frameIdx = replay.frames.findIndex((f) => f.minute >= e.m);
+                    if (frameIdx >= 0) {
+                      setPos(frameIdx);
+                      setPlaying(false);
+                    }
+                    onSelectEvent?.(index);
+                  }}
+                  style={{ left: `${pct}%` }}
+                  className={cx(
+                    "pointer-events-auto absolute top-1/2 h-3 w-1.5 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full",
+                    e.t === "goal" ? "bg-accent" : e.t === "red_card" ? "bg-danger" : "bg-ink/70",
+                  )}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant={playing ? "secondary" : "primary"}
+              onClick={() => {
+                if (pos >= maxIdx) setPos(0);
+                setPlaying((p) => !p);
+              }}
+            >
+              {playing ? labels.pause : labels.play}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setPos(0);
+                setPlaying(true);
+              }}
+            >
+              {labels.restart}
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-1" role="group" aria-label={labels.speed}>
+            {SPEEDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSpeed(s)}
+                aria-pressed={speed === s}
+                className={cx(
+                  "h-7 cursor-pointer rounded-sm border px-2 text-xs font-medium tabular-nums transition-colors",
+                  speed === s
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-line bg-bg text-muted hover:text-ink",
+                )}
+              >
+                {s}×
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

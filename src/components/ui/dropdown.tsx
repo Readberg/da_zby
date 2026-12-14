@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { CheckIcon, ChevronDownIcon } from "@/components/ui/icons";
-import { Label, Select } from "@/components/ui/field";
+import { Label } from "@/components/ui/field";
 import { cx } from "@/lib/cx";
 
 export type DropdownOption = {
@@ -97,39 +97,28 @@ export function DropdownField({
     }
   }
 
+  const labelId = `${id}-label`;
+
   return (
     <div ref={rootRef} className={cx("flex flex-col gap-1", className)}>
-      <Label htmlFor={id}>{label}</Label>
+      <Label id={labelId} htmlFor={id}>
+        {label}
+      </Label>
 
-      {/* Native select on mobile (< sm) and available for standard label association */}
-      <Select
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className="min-h-9 sm:hidden"
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </Select>
-
-      {/* Custom dark dropdown on desktop (sm+) */}
-      <div className="relative hidden sm:block">
+      <div className="relative">
         <button
+          id={id}
           ref={triggerRef}
           type="button"
           disabled={disabled}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          aria-label={`${label}: ${selected?.label ?? ""}`}
+          aria-labelledby={labelId}
           onClick={() => (open ? setOpen(false) : openMenu())}
           onKeyDown={onTriggerKeyDown}
           className={cx(
-            "flex h-9 w-full items-center justify-between gap-2 rounded-sm border bg-bg px-3 text-left text-sm text-ink transition-colors",
+            "flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-sm border bg-bg px-3 text-left text-sm text-ink transition-colors",
             open ? "border-accent ring-2 ring-accent/25" : "border-line hover:border-muted/70",
             disabled && "cursor-not-allowed bg-surface text-muted opacity-70",
           )}
@@ -148,7 +137,7 @@ export function DropdownField({
             id={listId}
             ref={listRef}
             role="listbox"
-            aria-label={label}
+            aria-labelledby={labelId}
             className="absolute left-0 top-full z-30 mt-1 max-h-64 w-full min-w-44 overflow-y-auto rounded-md border border-line bg-surface p-1 shadow-xl"
           >
             {options.map((opt, index) => {
@@ -165,7 +154,7 @@ export function DropdownField({
                     choose(opt.value);
                   }}
                   className={cx(
-                    "flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-sm transition-colors",
+                    "flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-sm transition-colors",
                     isActive ? "bg-surface-hover text-ink" : "text-ink",
                     isSelected && "font-semibold text-accent",
                   )}
