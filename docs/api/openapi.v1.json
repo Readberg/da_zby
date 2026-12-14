@@ -13165,6 +13165,8 @@
                                   "goal",
                                   "save",
                                   "miss",
+                                  "yellow_card",
+                                  "red_card",
                                   "injury",
                                   "half_time",
                                   "full_time"
@@ -13192,6 +13194,17 @@
                               "aid": {
                                 "description": "Id of the player `a`.",
                                 "type": "string"
+                              },
+                              "d": {
+                                "type": "string",
+                                "enum": [
+                                  "catch",
+                                  "corner",
+                                  "rebound",
+                                  "header",
+                                  "long",
+                                  "one_on_one"
+                                ]
                               }
                             },
                             "required": [
