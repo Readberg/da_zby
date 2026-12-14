@@ -98,6 +98,7 @@ export function DropdownField({
   }
 
   const labelId = `${id}-label`;
+  const valueId = `${id}-value`;
 
   return (
     <div ref={rootRef} className={cx("flex flex-col gap-1", className)}>
@@ -114,7 +115,7 @@ export function DropdownField({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          aria-labelledby={labelId}
+          aria-labelledby={`${labelId} ${valueId}`}
           onClick={() => (open ? setOpen(false) : openMenu())}
           onKeyDown={onTriggerKeyDown}
           className={cx(
@@ -123,7 +124,9 @@ export function DropdownField({
             disabled && "cursor-not-allowed bg-surface text-muted opacity-70",
           )}
         >
-          <span className="min-w-0 truncate">{selected?.label ?? "—"}</span>
+          <span id={valueId} className="min-w-0 truncate">
+            {selected?.label ?? "—"}
+          </span>
           <ChevronDownIcon
             className={cx(
               "h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-150",
