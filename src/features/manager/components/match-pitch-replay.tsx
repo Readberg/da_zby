@@ -30,7 +30,7 @@ type ReplayLabels = {
   minute: string;
 };
 
-const SPEEDS = [1, 2, 4, 8] as const;
+const SPEEDS = [0.5, 1, 2, 4] as const;
 
 /** Parses an rgb hex string into [r, g, b] for contrast & kit-clash checks (no literal hexes). */
 function hexRgb(color: string): [number, number, number] | null {
@@ -101,13 +101,20 @@ export function MatchPitchReplay({
   const [pos, setPos] = useState(0);
   const [playing, setPlaying] = useState(autoPlay);
   const [prevActiveSeq, setPrevActiveSeq] = useState<number | null>(activeMinute?.seq ?? null);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(2);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number>(0);
 
   if (activeMinute && activeMinute.seq !== prevActiveSeq) {
     setPrevActiveSeq(activeMinute.seq);
-    const idx = replay.frames.findIndex((f) => f.minute >= activeMinute.minute);
+    // Prefer the exact choreographed event frame for that minute, falling back to first frame at minute
+    const exactEventIdx = replay.frames.findIndex(
+      (f) => f.eventIndex !== undefined && events[f.eventIndex]?.m === activeMinute.minute,
+    );
+    const idx =
+      exactEventIdx >= 0
+        ? exactEventIdx
+        : replay.frames.findIndex((f) => f.minute >= activeMinute.minute);
     if (idx >= 0) {
       setPos(idx);
       setPlaying(false);
@@ -121,8 +128,8 @@ export function MatchPitchReplay({
       const dt = Math.max(0, Math.min(0.1, (now - lastTimeRef.current) / 1000));
       lastTimeRef.current = now;
       setPos((current) => {
-        // Base rate: 1.8 frames/sec at 1x -> ~100s full match at 1x, ~25s at 4x, ~12s at 8x
-        const next = Math.max(0, current + dt * 1.8 * speed);
+        // Calm pace: 0.75 frames/sec at 1x (0.375 at 0.5x, 1.5 at 2x, 3.0 at 4x)
+        const next = Math.max(0, current + dt * 0.75 * speed);
         if (next >= maxIdx) {
           setPlaying(false);
           return maxIdx;
@@ -144,9 +151,8 @@ export function MatchPitchReplay({
   const f0: ReplayFrame = replay.frames[idx0]!;
   const f1: ReplayFrame = replay.frames[idx1]!;
 
-  // Avoid interpolating across kickoff resets (half-time or post-goal)
-  const bigJump = Math.hypot(f1.bx - f0.bx, f1.by - f0.by) > 45;
-  const t = bigJump ? 0 : frac;
+  // Snap cleanly on explicit kickoff / half-time resets; smoothly interpolate all passes & shots
+  const t = f1.reset ? 0 : frac;
 
   const bx = lerp(f0.bx, f1.bx, t);
   const by = lerp(f0.by, f1.by, t);
@@ -162,25 +168,21 @@ export function MatchPitchReplay({
   const homeInk = contrastInk(home.primaryColor);
   const awayInk = awayFill === "var(--color-white)" ? "var(--color-black)" : contrastInk(awayFill);
 
-  // Latest notable event up to current minute for commentary bar
-  const latestEventIdx = useMemo(() => {
-    for (let i = idx0; i >= Math.max(0, idx0 - 6); i -= 1) {
-      const ev = replay.frames[i]?.eventIndex;
-      if (ev !== undefined) return ev;
-    }
-    return null;
-  }, [idx0, replay.frames]);
+  // Strictly match the live event on the current frame (never show "Goal!" after kickoff reset)
+  const activeEventIdx = f0.eventIndex ?? null;
+  const latestEvent = activeEventIdx !== null ? events[activeEventIdx] : null;
+  const latestText = activeEventIdx !== null ? eventTexts[activeEventIdx] : null;
 
-  const latestEvent = latestEventIdx !== null ? events[latestEventIdx] : null;
-  const latestText = latestEventIdx !== null ? eventTexts[latestEventIdx] : null;
-
-  // Timeline event markers
+  // Timeline event markers pinned to their exact replay frame position
   const markers = useMemo(
     () =>
       events
-        .map((e, index) => ({ e, index }))
+        .map((e, index) => {
+          const frameIdx = replay.frames.findIndex((f) => f.eventIndex === index);
+          return { e, index, frameIdx };
+        })
         .filter(({ e }) => e.t === "goal" || e.t === "red_card" || e.t === "yellow_card"),
-    [events],
+    [events, replay.frames],
   );
 
   // SVG coordinate helpers: pitch sits inside a 6-unit perimeter margin (132 x 106 total)
@@ -192,10 +194,10 @@ export function MatchPitchReplay({
   return (
     <section
       aria-label={labels.title}
-      className="flex flex-col gap-3 rounded-md border border-line bg-surface p-3 sm:p-4"
+      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-2.5 sm:p-3"
     >
       {/* Scoreboard header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right">
           <span className="truncate text-sm font-semibold text-ink">{home.name}</span>
           <ClubBadge
@@ -224,8 +226,8 @@ export function MatchPitchReplay({
         </div>
       </div>
 
-      {/* 2D Stadium Pitch SVG */}
-      <div className="relative mx-auto w-full max-w-[820px] overflow-hidden rounded-sm border border-stadium-border bg-stadium-border">
+      {/* 2D Stadium Pitch SVG — height-capped to viewport so scoreboard + pitch + controls always fit on one screen */}
+      <div className="relative mx-auto w-full max-w-[min(760px,calc((100dvh-250px)*1.245))] overflow-hidden rounded-sm border border-stadium-border bg-stadium-border">
         <svg
           viewBox={`0 0 ${PITCH_W + OX * 2} ${PITCH_H + OY * 2}`}
           role="img"
@@ -383,8 +385,17 @@ export function MatchPitchReplay({
 
           {/* Ball */}
           <g transform={`translate(${px(bx)}, ${py(by)})`}>
+            {latestEvent?.t === "goal" && (
+              <circle
+                r={3.6}
+                fill="none"
+                stroke="var(--color-accent)"
+                strokeWidth="0.9"
+                strokeOpacity="0.95"
+              />
+            )}
             <circle
-              r={1.5}
+              r={1.6}
               fill="var(--color-white)"
               stroke="var(--color-black)"
               strokeWidth="0.5"
@@ -395,7 +406,7 @@ export function MatchPitchReplay({
       </div>
 
       {/* Live event commentary bar */}
-      <div className="flex min-h-8 items-center justify-between gap-2 rounded-sm border border-line bg-bg px-3 py-1.5 text-xs">
+      <div className="flex min-h-8 items-center justify-between gap-2 rounded-sm border border-line bg-bg px-3 py-1 text-xs">
         {latestEvent && latestText ? (
           <p className="flex items-center gap-2 truncate">
             <span className="shrink-0 font-semibold text-accent tabular-nums">
@@ -422,7 +433,7 @@ export function MatchPitchReplay({
       </div>
 
       {/* Playback controls + timeline scrubber */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <div className="relative flex items-center">
           <input
             type="range"
@@ -439,19 +450,17 @@ export function MatchPitchReplay({
           />
           {/* Event ticks along timeline */}
           <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2">
-            {markers.map(({ e, index }) => {
-              const pct = (e.m / 90) * 100;
+            {markers.map(({ e, index, frameIdx }) => {
+              const targetFrame = frameIdx >= 0 ? frameIdx : Math.round((e.m / 90) * maxIdx);
+              const pct = maxIdx > 0 ? (targetFrame / maxIdx) * 100 : 0;
               return (
                 <button
                   key={index}
                   type="button"
                   title={`${e.m}' ${eventTexts[index] ?? ""}`}
                   onClick={() => {
-                    const frameIdx = replay.frames.findIndex((f) => f.minute >= e.m);
-                    if (frameIdx >= 0) {
-                      setPos(frameIdx);
-                      setPlaying(false);
-                    }
+                    setPos(targetFrame);
+                    setPlaying(false);
                     onSelectEvent?.(index);
                   }}
                   style={{ left: `${pct}%` }}
