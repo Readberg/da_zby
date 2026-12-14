@@ -809,6 +809,12 @@ export const en: MessagesShape<typeof ru> = {
         speed: "Speed",
         boardLabel: "DA ZABEY",
         goalBanner: "GOAL!",
+        modeFull: "Full match",
+        modeHighlights: "Highlights",
+        modeQuick: "Quick",
+        toResult: "Jump to result",
+        spoilerFree: "Spoiler-free",
+        noEventsYet: "Events will appear as the match unfolds",
       },
       events: {
         injury: "{p} is injured.",

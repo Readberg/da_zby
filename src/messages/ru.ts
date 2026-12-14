@@ -1090,6 +1090,12 @@ export const ru = {
         speed: "Скорость",
         boardLabel: "ДА ЗАБЕЙ",
         goalBanner: "ГОЛ!",
+        modeFull: "Полный матч",
+        modeHighlights: "Ключевые моменты",
+        modeQuick: "Быстрый",
+        toResult: "К результату",
+        spoilerFree: "Без спойлеров",
+        noEventsYet: "События появятся по ходу матча",
       },
       events: {
         injury: "{p} получил травму.",

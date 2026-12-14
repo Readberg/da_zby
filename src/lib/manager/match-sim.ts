@@ -57,6 +57,33 @@ export type ReplayPlayerFrame = {
   off?: boolean;
 };
 
+export type ReplayScenarioType =
+  | "kickoff"
+  | "positional_build"
+  | "positional_attack"
+  | "wing_overlap"
+  | "wing_attack"
+  | "wing_cross"
+  | "counter_attack"
+  | "high_press"
+  | "long_switch"
+  | "long_shot"
+  | "through_ball"
+  | "save_corner"
+  | "save_rebound"
+  | "clearance"
+  | "stoppage";
+
+export type ReplayHighlight = {
+  eventIndex: number;
+  minute: number;
+  type: SimMatchEvent["t"];
+  scenario: ReplayScenarioType;
+  startTick: number;
+  eventTick: number;
+  endTick: number;
+};
+
 export type ReplayFrame = {
   /** Match minute 0..90 */
   minute: number;
@@ -75,6 +102,10 @@ export type ReplayFrame = {
   eventIndex?: number;
   /** True on kickoff/halftime reset frames so renderer snaps instead of interpolating across the pitch */
   reset?: boolean;
+  /** True for lofted crosses, long switches, and aerial shots */
+  aerial?: boolean;
+  /** Active visual scenario tag */
+  scenario?: ReplayScenarioType;
   home: ReplayPlayerFrame[];
   away: ReplayPlayerFrame[];
 };
@@ -92,6 +123,7 @@ export type MatchReplayData = {
   homePlayers: ReplayPlayerMeta[];
   awayPlayers: ReplayPlayerMeta[];
   frames: ReplayFrame[];
+  highlights: ReplayHighlight[];
 };
 
 /** Small seedable PRNG (mulberry32) shared by server simulation and browser replay. */
@@ -896,434 +928,4 @@ export function simulateSpatialMatch(
   events.sort((a, b) => a.m - b.m);
 
   return { homeGoals, awayGoals, events, injuries };
-}
-
-/**
- * Generates a synchronized 2D match replay (181 frames, 0'–90') for any finished match.
- * Works for both newly simulated matches and historical matches already stored in DB by
- * choreographing every recorded chronicle event (goal, save, miss, card, injury) at its exact
- * minute with the actual named players and jersey numbers.
- */
-export function buildMatchReplay(params: {
-  matchId: string;
-  homeLineup: SimPlayerInput[];
-  awayLineup: SimPlayerInput[];
-  events: SimMatchEvent[];
-}): MatchReplayData {
-  const random = makeSeededRandom(`replay:${params.matchId}`);
-  const home = buildAgents("home", { players: params.homeLineup, mentality: "balanced" });
-  const away = buildAgents("away", { players: params.awayLineup, mentality: "balanced" });
-
-  const homeById = new Map(home.map((p) => [p.id, p]));
-  const awayById = new Map(away.map((p) => [p.id, p]));
-  const homeBySurname = new Map(home.map((p) => [p.surname, p]));
-  const awayBySurname = new Map(away.map((p) => [p.surname, p]));
-
-  function findAgent(side: "home" | "away" | undefined, pid?: string, surname?: string): Agent {
-    const team = side === "away" ? away : home;
-    if (pid) {
-      const found = (side === "away" ? awayById : homeById).get(pid);
-      if (found) return found;
-    }
-    if (surname) {
-      const found = (side === "away" ? awayBySurname : homeBySurname).get(surname);
-      if (found) return found;
-    }
-    return team.find((p) => p.position === "FWD") ?? team[team.length - 1]!;
-  }
-
-  type PlannedShot = {
-    kind: "shot";
-    event: SimMatchEvent;
-    index: number;
-    side: "home" | "away";
-    actor: Agent;
-    assister: Agent;
-    shootX: number;
-    shootY: number;
-    assistX: number;
-    assistY: number;
-    targetX: number;
-    targetY: number;
-  };
-  type PlannedStoppage = {
-    kind: "stoppage";
-    event: SimMatchEvent;
-    index: number;
-    side: "home" | "away";
-    actor: Agent;
-  };
-  type PlannedAction =
-    | { stage: "buildup"; plan: PlannedShot }
-    | { stage: "pass"; plan: PlannedShot }
-    | { stage: "shot"; plan: PlannedShot }
-    | { stage: "aftermath"; plan: PlannedShot }
-    | { stage: "kickoff_reset"; side: "home" | "away" }
-    | { stage: "stoppage"; plan: PlannedStoppage; hold?: boolean };
-
-  const schedule = new Map<number, PlannedAction>();
-  const upcomingSide = new Map<number, "home" | "away">();
-
-  // Assign each chronicle event a non-overlapping choreographed window around tick = minute * 2
-  let lastBusyTick = 1;
-  params.events.forEach((event, index) => {
-    if (event.t === "kickoff" || event.t === "half_time" || event.t === "full_time") return;
-    const side = event.s ?? "home";
-    const attackingRight = side === "home";
-    const dir = attackingRight ? 1 : -1;
-    const actor = findAgent(side, event.pid, event.p);
-
-    const desired = clamp(event.m * 2, 4, 176);
-    let evTick = Math.max(desired, lastBusyTick + 3);
-    // Avoid colliding with the half-time reset tick (90)
-    if (evTick >= 88 && evTick <= 92) evTick = event.m <= 45 ? 87 : 94;
-    evTick = clamp(evTick, 4, 177);
-
-    if (event.t === "goal" || event.t === "save" || event.t === "miss") {
-      const team = side === "home" ? home : away;
-      const assister =
-        event.a || event.aid
-          ? findAgent(side, event.aid, event.a)
-          : (team.find((p) => p !== actor && p.position === "MID") ??
-            team.find((p) => p !== actor && p.position !== "GK") ??
-            actor);
-
-      const shootX = attackingRight
-        ? event.d === "long"
-          ? 93 + random() * 5
-          : 105 + random() * 7
-        : event.d === "long"
-          ? 22 + random() * 5
-          : 8 + random() * 7;
-      const shootY = 30 + random() * 30;
-      const assistX = clamp(shootX - dir * (14 + random() * 8), 16, PITCH_W - 16);
-      const assistY = clamp(shootY + (random() < 0.5 ? -15 : 15), 10, PITCH_H - 10);
-
-      let targetX: number;
-      let targetY: number;
-      if (event.t === "goal") {
-        targetX = attackingRight ? PITCH_W + 1.2 : -1.2;
-        targetY = 42.2 + random() * 5.6;
-      } else if (event.t === "save") {
-        targetX = attackingRight ? PITCH_W - 3.2 : 3.2;
-        targetY = 41 + random() * 8;
-      } else {
-        targetX = attackingRight ? PITCH_W + 0.6 : -0.6;
-        targetY = random() < 0.5 ? 34.5 : 55.5;
-      }
-
-      const plan: PlannedShot = {
-        kind: "shot",
-        event,
-        index,
-        side,
-        actor,
-        assister,
-        shootX,
-        shootY,
-        assistX,
-        assistY,
-        targetX,
-        targetY,
-      };
-
-      if (evTick - 3 >= 1) upcomingSide.set(evTick - 3, side);
-      if (evTick - 2 >= 1 && !schedule.has(evTick - 2)) {
-        schedule.set(evTick - 2, { stage: "buildup", plan });
-      }
-      if (evTick - 1 >= 1 && !schedule.has(evTick - 1)) {
-        schedule.set(evTick - 1, { stage: "pass", plan });
-      }
-      schedule.set(evTick, { stage: "shot", plan });
-      if (evTick + 1 <= 179) {
-        schedule.set(evTick + 1, { stage: "aftermath", plan });
-      }
-      if (event.t === "goal" && evTick + 2 <= 179) {
-        schedule.set(evTick + 2, {
-          stage: "kickoff_reset",
-          side: side === "home" ? "away" : "home",
-        });
-        lastBusyTick = evTick + 2;
-      } else {
-        lastBusyTick = evTick + 1;
-      }
-    } else {
-      const plan: PlannedStoppage = { kind: "stoppage", event, index, side, actor };
-      schedule.set(evTick, { stage: "stoppage", plan });
-      if (evTick + 1 <= 179) {
-        schedule.set(evTick + 1, { stage: "stoppage", plan, hold: true });
-      }
-      lastBusyTick = evTick + 1;
-    }
-  });
-
-  const frames: ReplayFrame[] = [];
-  let hg = 0;
-  let ag = 0;
-  let poss: "home" | "away" = "home";
-  let bx = PITCH_W / 2;
-  let by = PITCH_H / 2;
-
-  function placeKickoff(kickingSide: "home" | "away") {
-    bx = PITCH_W / 2;
-    by = PITCH_H / 2;
-    poss = kickingSide;
-    for (const a of home) {
-      a.x = Math.min(a.ax, PITCH_W / 2 - 2);
-      a.y = a.ay;
-    }
-    for (const a of away) {
-      a.x = Math.max(a.ax, PITCH_W / 2 + 2);
-      a.y = a.ay;
-    }
-  }
-
-  function snapshot(
-    minute: number,
-    opts?: { fx?: number; fy?: number; eventIndex?: number; reset?: boolean },
-  ): ReplayFrame {
-    return {
-      minute,
-      bx: Math.round(bx * 10) / 10,
-      by: Math.round(by * 10) / 10,
-      ...(opts?.fx !== undefined && opts?.fy !== undefined
-        ? { fx: Math.round(opts.fx * 10) / 10, fy: Math.round(opts.fy * 10) / 10 }
-        : {}),
-      hg,
-      ag,
-      poss,
-      ...(opts?.eventIndex !== undefined ? { eventIndex: opts.eventIndex } : {}),
-      ...(opts?.reset ? { reset: true } : {}),
-      home: home.map((p) => ({
-        num: p.num,
-        x: Math.round(p.x * 10) / 10,
-        y: Math.round(p.y * 10) / 10,
-        ...(p.red ? { off: true } : {}),
-      })),
-      away: away.map((p) => ({
-        num: p.num,
-        x: Math.round(p.x * 10) / 10,
-        y: Math.round(p.y * 10) / 10,
-        ...(p.red ? { off: true } : {}),
-      })),
-    };
-  }
-
-  function moveOffBall(pinned: Set<Agent>, pace = 0.28) {
-    const clampedBx = clamp(bx, 2, PITCH_W - 2);
-    const clampedBy = clamp(by, 4, PITCH_H - 4);
-    const biasX = (clampedBx - PITCH_W / 2) * 0.42;
-    const biasY = (clampedBy - PITCH_H / 2) * 0.26;
-    for (const a of [...home, ...away]) {
-      if (a.red || pinned.has(a)) continue;
-      if (a.position === "GK") {
-        a.x = a.side === "home" ? 4.5 : PITCH_W - 4.5;
-        a.y = clamp(PITCH_H / 2 + (clampedBy - PITCH_H / 2) * 0.26, 36, 54);
-        continue;
-      }
-      const attacking = a.side === poss;
-      const tx = clamp(
-        a.ax + biasX + (attacking ? (a.side === "home" ? 6 : -6) : a.side === "home" ? -4 : 4),
-        7,
-        PITCH_W - 7,
-      );
-      const ty = clamp(a.ay + biasY + (random() * 3 - 1.5), 6, PITCH_H - 6);
-      a.x = clamp(a.x + (tx - a.x) * pace, 5, PITCH_W - 5);
-      a.y = clamp(a.y + (ty - a.y) * pace, 5, PITCH_H - 5);
-    }
-  }
-
-  // Kickoff frame (minute 0)
-  placeKickoff("home");
-  frames.push(snapshot(0, { reset: true }));
-
-  for (let tick = 1; tick <= 180; tick += 1) {
-    const minute = Math.min(90, Math.ceil(tick / 2));
-
-    if (tick === 90) {
-      placeKickoff("away");
-      frames.push(snapshot(45, { reset: true }));
-      continue;
-    }
-
-    const action = schedule.get(tick);
-    const pinned = new Set<Agent>();
-
-    if (action) {
-      if (action.stage === "kickoff_reset") {
-        placeKickoff(action.side);
-        frames.push(snapshot(minute, { reset: true }));
-        continue;
-      }
-
-      if (action.stage === "buildup") {
-        const { side, actor, assister, shootX, shootY, assistX, assistY } = action.plan;
-        const dir = side === "home" ? 1 : -1;
-        poss = side;
-        assister.x = clamp(assistX - dir * 10, 12, PITCH_W - 12);
-        assister.y = clamp(assistY, 8, PITCH_H - 8);
-        actor.x = clamp(shootX - dir * 7, 10, PITCH_W - 10);
-        actor.y = clamp(shootY + (random() * 6 - 3), 8, PITCH_H - 8);
-        pinned.add(assister);
-        pinned.add(actor);
-        const prevBx = bx;
-        const prevBy = by;
-        bx = assister.x;
-        by = assister.y;
-        moveOffBall(pinned, 0.34);
-        frames.push(
-          snapshot(minute, {
-            ...(dist(prevBx, prevBy, bx, by) > 6 ? { fx: prevBx, fy: prevBy } : {}),
-          }),
-        );
-        continue;
-      }
-
-      if (action.stage === "pass") {
-        const { side, actor, assister, shootX, shootY, assistX, assistY } = action.plan;
-        poss = side;
-        assister.x = assistX;
-        assister.y = assistY;
-        actor.x = shootX;
-        actor.y = shootY;
-        pinned.add(assister);
-        pinned.add(actor);
-        const oppGk = side === "home" ? away[0]! : home[0]!;
-        oppGk.x = side === "home" ? PITCH_W - 4 : 4;
-        oppGk.y = clamp(PITCH_H / 2 + (shootY - PITCH_H / 2) * 0.25, 38, 52);
-        pinned.add(oppGk);
-        bx = shootX;
-        by = shootY;
-        moveOffBall(pinned, 0.36);
-        frames.push(
-          snapshot(minute, {
-            fx: assister !== actor ? assistX : undefined,
-            fy: assister !== actor ? assistY : undefined,
-          }),
-        );
-        continue;
-      }
-
-      if (action.stage === "shot") {
-        const { event, index, side, actor, shootX, shootY, targetX, targetY } = action.plan;
-        poss = side;
-        actor.x = shootX;
-        actor.y = shootY;
-        pinned.add(actor);
-        const oppGk = side === "home" ? away[0]! : home[0]!;
-        if (event.t === "save") {
-          oppGk.x = targetX;
-          oppGk.y = targetY;
-        } else {
-          oppGk.x = side === "home" ? PITCH_W - 3.5 : 3.5;
-          oppGk.y = clamp(targetY + (targetY > 45 ? -4 : 4), 38, 52);
-        }
-        pinned.add(oppGk);
-        bx = targetX;
-        by = targetY;
-        if (event.t === "goal") {
-          if (side === "home") hg += 1;
-          else ag += 1;
-        }
-        moveOffBall(pinned, 0.22);
-        frames.push(snapshot(minute, { fx: shootX, fy: shootY, eventIndex: index }));
-        continue;
-      }
-
-      if (action.stage === "aftermath") {
-        const { event, index, side, targetX, targetY } = action.plan;
-        const oppGk = side === "home" ? away[0]! : home[0]!;
-        if (event.t === "goal") {
-          // Hold ball clearly inside the net while goal banner is shown
-          bx = targetX;
-          by = targetY;
-          moveOffBall(pinned, 0.08);
-          frames.push(snapshot(minute, { eventIndex: index }));
-          continue;
-        }
-        if (event.t === "save" && event.d === "corner") {
-          poss = side;
-          bx = side === "home" ? PITCH_W - 1 : 1;
-          by = targetY < 45 ? 2 : PITCH_H - 2;
-        } else {
-          poss = side === "home" ? "away" : "home";
-          oppGk.x = side === "home" ? PITCH_W - 5 : 5;
-          oppGk.y = PITCH_H / 2;
-          pinned.add(oppGk);
-          bx = oppGk.x;
-          by = oppGk.y;
-        }
-        moveOffBall(pinned, 0.25);
-        frames.push(snapshot(minute));
-        continue;
-      }
-
-      if (action.stage === "stoppage") {
-        const { event, index, actor } = action.plan;
-        if (event.t === "red_card" && !action.hold) actor.red = true;
-        bx = clamp(actor.x, 8, PITCH_W - 8);
-        by = clamp(actor.y, 8, PITCH_H - 8);
-        pinned.add(actor);
-        moveOffBall(pinned, 0.12);
-        frames.push(snapshot(minute, { eventIndex: index }));
-        continue;
-      }
-    }
-
-    // Calm open-play ball circulation between events
-    const nextSide = upcomingSide.get(tick);
-    if (nextSide) {
-      poss = nextSide;
-    } else if (random() < 0.16) {
-      poss = poss === "home" ? "away" : "home";
-    }
-
-    const prevBx = bx;
-    const prevBy = by;
-    const dir = poss === "home" ? 1 : -1;
-    // Keep open-play ball in midfield / build-up zones so only choreographed events reach the goal
-    const targetBx = clamp(bx + dir * (4 + random() * 8) + (random() * 6 - 3), 18, PITCH_W - 18);
-    const targetBy = clamp(by + (random() * 20 - 10), 10, PITCH_H - 10);
-
-    const team = poss === "home" ? home : away;
-    const holder =
-      team
-        .filter((p) => !p.red && p.position !== "GK")
-        .sort(
-          (a, b) => dist(a.x, a.y, targetBx, targetBy) - dist(b.x, b.y, targetBx, targetBy),
-        )[0] ?? team[0]!;
-    holder.x = clamp(holder.x + (targetBx - holder.x) * 0.45, 12, PITCH_W - 12);
-    holder.y = clamp(holder.y + (targetBy - holder.y) * 0.45, 8, PITCH_H - 8);
-    pinned.add(holder);
-    bx = holder.x;
-    by = holder.y;
-
-    moveOffBall(pinned, 0.26);
-    const passDist = dist(prevBx, prevBy, bx, by);
-    frames.push(
-      snapshot(minute, {
-        ...(passDist > 6 ? { fx: prevBx, fy: prevBy } : {}),
-      }),
-    );
-  }
-
-  return {
-    homePlayers: home.map((p) => ({
-      id: p.id,
-      num: p.num,
-      name: p.name,
-      surname: p.surname,
-      position: p.position,
-      real: p.real,
-    })),
-    awayPlayers: away.map((p) => ({
-      id: p.id,
-      num: p.num,
-      name: p.name,
-      surname: p.surname,
-      position: p.position,
-      real: p.real,
-    })),
-    frames,
-  };
 }

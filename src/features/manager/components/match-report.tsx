@@ -69,19 +69,13 @@ export function MatchReport({ match }: { match: MatchDetail }) {
   const tm = getMessages().manager;
   const texts = match.events.map(eventText);
 
+  const roundLabel =
+    match.kind === "friendly"
+      ? getMessages().manager.season.friendlyBadge
+      : getMessages().manager.hub.round.replace("{n}", String(match.round));
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-medium text-muted">
-          {match.kind === "friendly"
-            ? getMessages().manager.season.friendlyBadge
-            : getMessages().manager.hub.round.replace("{n}", String(match.round))}
-        </p>
-        <div className="text-lg">
-          <MatchTitle match={match} />
-        </div>
-      </div>
-
       {match.status === "finished" ? (
         <MatchReportInteractive
           match={match}
@@ -89,18 +83,27 @@ export function MatchReport({ match }: { match: MatchDetail }) {
           labels={{
             chronicle: t.chronicle,
             minute: t.minute,
+            roundLabel,
             replay: t.replay,
           }}
         />
       ) : (
-        <section aria-labelledby="chronicle-title" className="flex flex-col gap-3">
-          <h3 id="chronicle-title" className="text-h3 font-semibold text-ink">
-            {t.chronicle}
-          </h3>
-          <p className="text-sm text-muted">
-            {kickoffPassed(match.kickoffAt) ? tm.season.resultSoon : t.notPlayed}
-          </p>
-        </section>
+        <>
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium text-muted">{roundLabel}</p>
+            <div className="text-lg">
+              <MatchTitle match={match} />
+            </div>
+          </div>
+          <section aria-labelledby="chronicle-title" className="flex flex-col gap-3">
+            <h3 id="chronicle-title" className="text-h3 font-semibold text-ink">
+              {t.chronicle}
+            </h3>
+            <p className="text-sm text-muted">
+              {kickoffPassed(match.kickoffAt) ? tm.season.resultSoon : t.notPlayed}
+            </p>
+          </section>
+        </>
       )}
 
       {match.homeLineup && match.awayLineup && (

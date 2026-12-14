@@ -481,6 +481,8 @@ export function MatchSimulatorDemo({
         }}
         homeLineup={homeLineup}
         awayLineup={awayLineup}
+        homeMentality={homeMentality}
+        awayMentality={awayMentality}
         events={result.events}
         eventTexts={eventTexts}
         labels={{ ...mp.replay, minute: mp.minute }}
